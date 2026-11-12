@@ -1,0 +1,30 @@
+{
+  "schema": "cmpe249-perception-dump-manifest/v1",
+  "timestamp_america_los_angeles": "2026-11-12 12:42:27 PST",
+  "format_check_only": true,
+  "fake": true,
+  "note": "FORMAT-ONLY sample. Token FAKE_TOKEN_FORMAT_CHECK_ONLY is not in any official nuScenes split. Boxes come from StubDetector with identity lidar-to-ego and ego-to-global poses. Official DetectionEval will reject this token; that is expected. Not a measured result. nuScenes-mini was not on disk and was not downloaded.",
+  "matrix_cell_id": null,
+  "detector": "stub",
+  "model": "stub",
+  "precision": "fp32",
+  "config_path": null,
+  "checkpoint_path": null,
+  "checkpoint_sha256": null,
+  "openpcdet_commit": "233f849829b6ac19afb8af8837a0246890908755",
+  "inference_git_commit": "6444c82b711cec62d616ee760f05973c508ffde4",
+  "nsweeps": 1,
+  "score_threshold": 0.05,
+  "max_boxes_per_sample": 500,
+  "pad_sweeps": false,
+  "dataset_version": null,
+  "eval_set": null,
+  "split": null,
+  "machine": "grok-bot-vm-532871163",
+  "POINT_CLOUD_RANGE": null,
+  "voxel_or_pillar_size": null,
+  "poses": "identity",
+  "sample_tokens": [
+    "FAKE_TOKEN_FORMAT_CHECK_ONLY"
+  ]
+}
