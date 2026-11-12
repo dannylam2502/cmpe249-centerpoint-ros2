@@ -1,0 +1,61 @@
+{
+  "description": "Frozen StubDetector output for samples/sample_frame.npy. Boxes are deterministic and do not depend on the point values. Convention: boxes (x,y,z,dx,dy,dz,yaw,vx,vy) meters/radians/m/s in the LiDAR frame; labels are 0-based indices into label_names.",
+  "boxes": [
+    [
+      8.0,
+      0.0,
+      -0.4000000059604645,
+      4.400000095367432,
+      1.7999999523162842,
+      1.600000023841858,
+      0.05000000074505806,
+      0.5,
+      0.0
+    ],
+    [
+      6.0,
+      4.0,
+      -0.30000001192092896,
+      0.699999988079071,
+      0.699999988079071,
+      1.7000000476837158,
+      1.5700000524520874,
+      0.0,
+      0.0
+    ],
+    [
+      5.0,
+      -3.0,
+      -0.8999999761581421,
+      0.4000000059604645,
+      0.4000000059604645,
+      0.800000011920929,
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "scores": [
+    0.9200000166893005,
+    0.8100000023841858,
+    0.7400000095367432
+  ],
+  "labels": [
+    0,
+    8,
+    9
+  ],
+  "label_names": [
+    "car",
+    "truck",
+    "construction_vehicle",
+    "bus",
+    "trailer",
+    "barrier",
+    "motorcycle",
+    "bicycle",
+    "pedestrian",
+    "traffic_cone"
+  ],
+  "point_count": 8280
+}
