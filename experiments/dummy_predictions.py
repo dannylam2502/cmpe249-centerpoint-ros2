@@ -5,8 +5,8 @@ Modes:
   gt_jitter — official-split GT boxes with noise (needs nuScenes on disk).
   random    — random boxes on official-split sample tokens (needs nuScenes).
 
-Every file is stamped with a top-level `harness` object:
-  dummy=true, label="DUMMY/harness test — not a result".
+Flags (dummy / fake / format-check) live only in a sidecar
+`*.manifest.json`. The submission JSON has only `meta` and `results`.
 
 These outputs are an internal sanity check. They must not be copied into
 RESULTS.md or deliverable figures as if they were measurements.
@@ -33,10 +33,9 @@ import numpy as np
 from experiments.constants import (
     DETECTION_NAMES,
     DUMMY_CAPTION,
-    HARNESS_META_KEY,
     MAX_BOXES_PER_SAMPLE,
 )
-from experiments.schemas import assert_valid_submission
+from experiments.schemas import assert_valid_submission, dump_manifest_path
 
 OFFICIAL_META = {
     "use_camera": False,
@@ -61,11 +60,27 @@ def harness_block(mode: str, seed: int, **extra: Any) -> dict[str, Any]:
     }
 
 
+def dummy_sidecar_manifest(mode: str, seed: int, **extra: Any) -> dict[str, Any]:
+    """Sidecar only. Fixture / synthetic tokens are marked fake so they cannot be scored."""
+    fixture = mode == "fixture"
+    return {
+        "schema": "cmpe249-perception-dump-manifest/v1",
+        "fake": fixture,
+        "format_check_only": fixture,
+        "harness_dummy": True,
+        "label": DUMMY_CAPTION,
+        "mode": mode,
+        "seed": seed,
+        **extra,
+    }
+
+
 def _stamp(results: dict[str, list], mode: str, seed: int, **extra: Any) -> dict[str, Any]:
+    # `mode`/`seed`/`extra` are recorded on the sidecar, not in this JSON.
+    del mode, seed, extra
     return {
         "meta": official_meta(),
         "results": results,
-        HARNESS_META_KEY: harness_block(mode, seed, **extra),
     }
 
 
@@ -244,12 +259,21 @@ def _attribute_for_ann(nusc: Any, ann: dict[str, Any], name: str) -> str:
     return _default_attribute(name)
 
 
-def write_submission(data: dict[str, Any], path: str | Path) -> Path:
+def write_submission(
+    data: dict[str, Any],
+    path: str | Path,
+    *,
+    sidecar_manifest: dict[str, Any] | None = None,
+) -> Path:
     assert_valid_submission(data)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=2)
+    if sidecar_manifest is not None:
+        man_path = dump_manifest_path(path)
+        with open(man_path, "w", encoding="utf-8") as handle:
+            json.dump(sidecar_manifest, handle, indent=2)
     return path
 
 
@@ -302,11 +326,12 @@ def main(argv: list[str] | None = None) -> int:
             data = generate_random_submission(
                 nusc, args.eval_set, seed=args.seed, boxes_per_sample=args.boxes_per_sample
             )
-    path = write_submission(data, args.output)
+    sidecar = dummy_sidecar_manifest(args.mode, args.seed)
+    path = write_submission(data, args.output, sidecar_manifest=sidecar)
     n = sum(len(v) for v in data["results"].values())
     print(
         f"wrote {path}  samples={len(data['results'])} boxes={n}  "
-        f"[{DUMMY_CAPTION}] mode={args.mode}"
+        f"[{DUMMY_CAPTION}] mode={args.mode}  sidecar={dump_manifest_path(path)}"
     )
     return 0
 

@@ -18,6 +18,12 @@ from experiments.constants import (
 )
 
 
+ALLOWED_SUBMISSION_TOP_KEYS = frozenset({"meta", "results"})
+
+# Perception sidecar flags that mean "do not run DetectionEval".
+UNSCORABLE_MANIFEST_FLAGS = ("fake", "format_check_only", "format_check")
+
+
 class SchemaError(ValueError):
     """A submission or profiler log failed structural validation."""
 
@@ -47,6 +53,15 @@ def validate_submission(data: Any, *, require_samples: bool = True) -> list[str]
     errors: list[str] = []
     if not isinstance(data, dict):
         return ["submission must be a JSON object"]
+
+    extra_top = sorted(set(data) - ALLOWED_SUBMISSION_TOP_KEYS)
+    if extra_top:
+        errors.append(
+            "submission has extra top-level keys "
+            + str(extra_top)
+            + "; only 'meta' and 'results' are allowed. "
+            "Fake/test flags belong in the sidecar manifest, not the submission JSON."
+        )
 
     meta = data.get("meta")
     if not isinstance(meta, dict):
@@ -443,3 +458,35 @@ def validate_token_map_record(data: Any) -> list[str]:
     elif data["sample_token"] is not None and not isinstance(data["sample_token"], str):
         errors.append("sample_token must be a string or null")
     return errors
+
+
+def dump_manifest_path(result_path: str | Path) -> Path:
+    """Sidecar path: foo.json -> foo.manifest.json."""
+    path = Path(result_path)
+    return path.with_suffix(".manifest.json")
+
+
+def load_dump_manifest(result_path: str | Path, explicit: str | Path | None = None) -> dict[str, Any] | None:
+    """Load the perception sidecar manifest if it exists. Returns None if absent."""
+    candidate = Path(explicit) if explicit else dump_manifest_path(result_path)
+    if not candidate.is_file():
+        return None
+    data = load_json(candidate)
+    if not isinstance(data, dict):
+        raise SchemaError(f"dump manifest is not a JSON object: {candidate}")
+    return data
+
+
+def unscorable_manifest_reason(manifest: dict[str, Any] | None) -> str | None:
+    """Return a refusal reason if the sidecar is marked fake or format-check."""
+    if not isinstance(manifest, dict):
+        return None
+    hit = [key for key in UNSCORABLE_MANIFEST_FLAGS if manifest.get(key) is True]
+    if not hit:
+        return None
+    flags = ", ".join(hit)
+    return (
+        "refusing to score: dump manifest is marked "
+        f"{flags}. Format-check / fake submissions are not results; "
+        "DetectionEval will not be run and metrics are null."
+    )

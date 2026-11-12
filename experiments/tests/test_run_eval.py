@@ -65,3 +65,51 @@ def test_cli_writes_blocked_dummy_outputs_without_inventing_metrics(tmp_path):
     manifest = json.loads((out / "run_manifest_DUMMY.json").read_text())
     assert manifest["dummy"] is True
     assert "DUMMY" in manifest["label"]
+
+
+
+def test_refuses_to_score_fake_format_check_manifest(tmp_path):
+    """Even with a valid submission, a fake/format-check sidecar must not be scored."""
+    import json
+    from experiments.dummy_predictions import generate_fixture_submission, write_submission
+    from experiments.run_detection_eval import main
+    from experiments.schemas import dump_manifest_path
+
+    submission = tmp_path / "format_check_submission.json"
+    write_submission(generate_fixture_submission(n_samples=1, n_boxes=3, seed=0), submission)
+    sidecar = {
+        "schema": "cmpe249-perception-dump-manifest/v1",
+        "format_check_only": True,
+        "fake": True,
+        "note": "FORMAT-ONLY sample. Not a measured result.",
+        "model": "stub",
+        "precision": "fp32",
+        "checkpoint_sha256": None,
+    }
+    dump_manifest_path(submission).write_text(json.dumps(sidecar, indent=2))
+    out = tmp_path / "run"
+    # A dataroot is passed so a missing-data block cannot be mistaken for this refusal.
+    rc = main(
+        [
+            "--result-path",
+            str(submission),
+            "--dataroot",
+            str(tmp_path / "would_otherwise_be_checked"),
+            "--version",
+            "v1.0-mini",
+            "--eval-set",
+            "mini_val",
+            "--output-dir",
+            str(out),
+            "--quiet",
+        ]
+    )
+    assert rc == 4
+    payload = json.loads((out / "metrics_REFUSED.json").read_text())
+    assert payload["status"] == "refused_fake_or_format_check"
+    assert payload["metrics"] is None
+    assert payload["official_metrics_summary"] is None
+    assert "format_check_only" in payload["blocked_reason"] or "fake" in payload["blocked_reason"]
+    assert "refusing to score" in payload["blocked_reason"]
+    # Must not have written an official metrics.json.
+    assert not (out / "metrics.json").exists()

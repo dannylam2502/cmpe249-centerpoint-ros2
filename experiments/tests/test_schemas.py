@@ -8,7 +8,6 @@ from pathlib import Path
 from experiments.dummy_predictions import generate_fixture_submission, write_submission
 from experiments.schemas import (
     SCHEMA_VERSION,
-    is_dummy_submission,
     validate_profiler_run,
     validate_submission,
     validate_token_map_record,
@@ -37,15 +36,21 @@ SUMMARY_MEASURED = (
 )
 
 
-def test_fixture_submission_is_valid_and_stamped_dummy(tmp_path):
+def test_fixture_submission_is_valid_and_has_no_extra_top_level_keys(tmp_path):
     data = generate_fixture_submission(n_samples=2, n_boxes=1, seed=0)
     assert validate_submission(data) == []
-    assert is_dummy_submission(data)
-    assert data["harness"]["dummy"] is True
+    assert set(data) <= {"meta", "results"}
     path = write_submission(data, tmp_path / "dummy_fixture.json")
     assert path.is_file()
     loaded = json.loads(path.read_text())
-    assert loaded["harness"]["label"].startswith("DUMMY")
+    assert set(loaded) == {"meta", "results"}
+
+
+def test_submission_rejects_extra_top_level_keys():
+    data = generate_fixture_submission(n_samples=1, n_boxes=1, seed=0)
+    data["fake"] = True
+    errors = validate_submission(data)
+    assert any("extra top-level" in e for e in errors)
 
 
 def test_submission_rejects_unknown_class():

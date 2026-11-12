@@ -38,7 +38,9 @@ from experiments.schemas import (
     SchemaError,
     dummy_mode,
     is_dummy_submission,
+    load_dump_manifest,
     load_json,
+    unscorable_manifest_reason,
     validate_submission,
 )
 
@@ -135,6 +137,7 @@ def write_outputs(
     manifest: dict[str, Any],
     dummy: bool,
     blocked_reason: Optional[str] = None,
+    refused: bool = False,
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     payload: dict[str, Any] = {
@@ -146,10 +149,16 @@ def write_outputs(
         "manifest": manifest,
         "blocked_reason": blocked_reason,
     }
-    metrics_path = output_dir / ("metrics_DUMMY.json" if dummy else "metrics.json")
+    if refused:
+        suffix = "_REFUSED"
+    elif dummy:
+        suffix = "_DUMMY"
+    else:
+        suffix = ""
+    metrics_path = output_dir / f"metrics{suffix}.json"
     with open(metrics_path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2)
-    manifest_path = output_dir / ("run_manifest_DUMMY.json" if dummy else "run_manifest.json")
+    manifest_path = output_dir / f"run_manifest{suffix}.json"
     with open(manifest_path, "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2)
     return metrics_path
@@ -176,6 +185,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Force DUMMY/harness-test labeling (also auto-detected from submission.harness).",
     )
+    parser.add_argument(
+        "--dump-manifest",
+        default=None,
+        help="Perception sidecar manifest (default: <result-stem>.manifest.json beside the JSON).",
+    )
     parser.add_argument("--notes", default=None)
     parser.add_argument("--quiet", action="store_true")
     return parser
@@ -197,10 +211,43 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     submission = load_json(result_path)
+    dump_manifest = load_dump_manifest(result_path, args.dump_manifest)
+    refuse_reason = unscorable_manifest_reason(dump_manifest)
     dummy = bool(args.dummy or is_dummy_submission(submission))
     if dummy and not args.dummy:
         # Auto-detected; still proceed, but the label is forced.
         pass
+
+    if refuse_reason:
+        try:
+            checkpoint = resolve_checkpoint_sha256(args.checkpoint_sha256)
+        except ValueError:
+            checkpoint = None
+        eval_manifest = build_manifest(
+            version=args.version,
+            eval_set=eval_set,
+            dataroot=args.dataroot,
+            result_path=result_path,
+            output_dir=output_dir,
+            eval_config=args.eval_config,
+            run_config=args.run_config,
+            checkpoint_sha256=checkpoint,
+            dummy=True,
+            dummy_mode="fake_or_format_check",
+            status="refused_fake_or_format_check",
+            notes=refuse_reason,
+        )
+        metrics_path = write_outputs(
+            output_dir=output_dir,
+            summary=None,
+            manifest=eval_manifest,
+            dummy=True,
+            blocked_reason=refuse_reason,
+            refused=True,
+        )
+        print(f"error: {refuse_reason}", file=sys.stderr)
+        print(f"wrote refused manifest and null metrics at {metrics_path}")
+        return 4
 
     try:
         checkpoint = resolve_checkpoint_sha256(args.checkpoint_sha256)
