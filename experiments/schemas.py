@@ -185,89 +185,37 @@ def _check_vec(
     return errors
 
 
-# --- ROS profiler log -------------------------------------------------------
+# --- ROS profiler log (v1, agreed with Horse, pending freeze) -------------
+
+SCHEMA_VERSION = "1.0"
+DEPRECATED_FIELD_FRAGMENTS = (
+    "gpu_mem_mb",
+    "host_ram_mb",
+    "gpu_mem_total_mb",
+    "host_ram_total_mb",
+    "host_ram_mib_peak",  # ambiguous; use process/system names
+    "cpu_percent",  # ambiguous; use cpu_process_percent / cpu_system_percent
+)
 
 REQUIRED_SUMMARY_FIELDS = (
     "n_frames",
+    "dropped_frames",
     "e2e_mean_ms",
     "e2e_p50_ms",
     "e2e_p95_ms",
     "inference_mean_ms",
     "inference_p50_ms",
     "inference_p95_ms",
-    "cpu_percent_mean",
+    "cpu_process_percent_mean",
+    "cpu_system_percent_mean",
     "gpu_util_percent_mean",
+    "gpu_mem_baseline_mib",
     "gpu_mem_mib_peak",
-    "host_ram_mib_peak",
+    "gpu_mem_mib_peak_minus_baseline",
+    "host_ram_process_mib_peak",
+    "host_ram_system_used_mib_peak",
 )
 
-REQUIRED_FRAME_FIELDS = (
-    "e2e_latency_ms",
-    "inference_latency_ms",
-)
-
-
-def validate_profiler_log(data: Any) -> list[str]:
-    errors: list[str] = []
-    if not isinstance(data, dict):
-        return ["profiler log must be a JSON object"]
-
-    if "schema_version" not in data:
-        errors.append("missing schema_version")
-
-    machine = data.get("machine")
-    if not isinstance(machine, dict):
-        errors.append("missing machine object")
-    else:
-        for key in ("hostname", "gpu_name"):
-            if not machine.get(key):
-                errors.append(f"machine.{key} is missing")
-
-    config = data.get("config")
-    if not isinstance(config, dict):
-        errors.append("missing config object")
-    else:
-        for key in ("model", "precision"):
-            if not config.get(key):
-                errors.append(f"config.{key} is missing")
-
-    frames = data.get("frames")
-    if not isinstance(frames, list) or len(frames) == 0:
-        errors.append("frames must be a non-empty list")
-    else:
-        for i, frame in enumerate(frames):
-            if not isinstance(frame, dict):
-                errors.append(f"frames[{i}] must be an object")
-                continue
-            for key in REQUIRED_FRAME_FIELDS:
-                if key not in frame or not isinstance(frame[key], (int, float)):
-                    errors.append(f"frames[{i}].{key} must be numeric")
-
-    summary = data.get("summary")
-    if not isinstance(summary, dict):
-        errors.append("missing summary object")
-    else:
-        for key in REQUIRED_SUMMARY_FIELDS:
-            if key not in summary:
-                errors.append(f"summary.{key} is missing")
-    return errors
-
-
-def validate_profiler_file(path: str | Path) -> list[str]:
-    try:
-        data = load_json(path)
-    except (OSError, json.JSONDecodeError) as exc:
-        return [f"cannot read profiler JSON: {exc}"]
-    return validate_profiler_log(data)
-
-
-def format_errors(errors: Iterable[str]) -> str:
-    return "\n".join(f"  - {e}" for e in errors)
-
-
-# --- DRAFT profiler run schema (see LOGGING_SCHEMA.md, for Horse review) -----
-
-DRAFT_SCHEMA_VERSION = "1.0-draft"
 DRAFT_MODELS = {"pillar", "voxel0075", "voxel01"}
 DRAFT_PRECISIONS = {"fp32", "fp16"}
 FRAME_TIME_FIELDS = (
@@ -281,17 +229,76 @@ FRAME_TIME_FIELDS = (
     "t_publish_ns",
 )
 RESOURCE_NULLABLE = (
-    "cpu_percent",
+    "cpu_process_percent",
+    "cpu_system_percent",
     "gpu_util_percent",
-    "gpu_mem_mb",
-    "host_ram_mb",
+    "gpu_mem_mib",
+    "host_ram_process_mib",
+    "host_ram_system_used_mib",
+    "gpu_temp_c",
+    "gpu_clock_mhz",
 )
+RESOURCE_REQUIRED_KEYS = (
+    "cpu_process_percent",
+    "cpu_system_percent",
+    "gpu_util_percent",
+    "gpu_mem_mib",
+    "host_ram_process_mib",
+    "host_ram_system_used_mib",
+)
+
+
+def _deprecated_fields(obj: Any, prefix: str = "") -> list[str]:
+    errors: list[str] = []
+    if not isinstance(obj, dict):
+        return errors
+    for key, val in obj.items():
+        path = f"{prefix}.{key}" if prefix else key
+        # Exact old names, and _mb memory suffixes.
+        if key in {
+            "gpu_mem_mb",
+            "host_ram_mb",
+            "gpu_mem_total_mb",
+            "host_ram_total_mb",
+            "gpu_mem_mb_peak",
+            "host_ram_mb_peak",
+            "cpu_percent",
+            "cpu_percent_mean",
+        } or key.endswith("_mb") or key.endswith("_mb_peak"):
+            errors.append(
+                f"{path} uses a retired name; memory is *_mib and CPU is "
+                "cpu_process_percent / cpu_system_percent (see LOGGING_SCHEMA.md v1)"
+            )
+        if isinstance(val, dict):
+            errors.extend(_deprecated_fields(val, path))
+        elif isinstance(val, list):
+            for i, item in enumerate(val):
+                if isinstance(item, dict):
+                    errors.extend(_deprecated_fields(item, f"{path}[{i}]"))
+    return errors
+
+
+def validate_profiler_log(data: Any, *, allow_empty: bool = False) -> list[str]:
+    """Compatibility wrapper; the v1 contract is validate_profiler_run."""
+    return validate_profiler_run(data, allow_empty=allow_empty)
+
+
+def validate_profiler_file(path: str | Path) -> list[str]:
+    try:
+        data = load_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"cannot read profiler JSON: {exc}"]
+    return validate_profiler_run(data)
+
+
+def format_errors(errors: Iterable[str]) -> str:
+    return "\n".join(f"  - {e}" for e in errors)
 
 
 def validate_profiler_run(
     data: Any, *, allow_empty: bool = False
 ) -> list[str]:
-    """Validate a bundled run document against the Horse-review draft schema.
+    """Validate a bundled run document against the v1 agreed schema.
 
     Set allow_empty=True for the checked-in placeholder template (no frames).
     A completed run must have at least one non-warmup frame unless allow_empty.
@@ -299,9 +306,10 @@ def validate_profiler_run(
     errors: list[str] = []
     if not isinstance(data, dict):
         return ["profiler run must be a JSON object"]
-    if data.get("schema_version") != DRAFT_SCHEMA_VERSION:
+    errors.extend(_deprecated_fields(data))
+    if data.get("schema_version") != SCHEMA_VERSION:
         errors.append(
-            f"schema_version must be {DRAFT_SCHEMA_VERSION!r} until the draft is frozen"
+            f"schema_version must be {SCHEMA_VERSION!r} (v1, agreed with Horse, pending freeze)"
         )
     if data.get("record_type") != "run":
         errors.append("record_type must be 'run'")
@@ -317,6 +325,11 @@ def validate_profiler_run(
         data.get("warmup_frames_excluded"), int
     ):
         errors.append("warmup_frames_excluded must be an integer")
+    for key in ("dropped_frames", "gpu_mem_baseline_mib"):
+        if key not in data:
+            errors.append(f"{key} is missing (null is allowed, the key is not)")
+        elif data[key] is not None and not isinstance(data[key], (int, float)):
+            errors.append(f"{key} must be numeric or null")
     machine = data.get("machine")
     if not isinstance(machine, dict):
         errors.append("missing machine object")
@@ -324,6 +337,9 @@ def validate_profiler_run(
         for key in ("id", "hostname", "gpu_name"):
             if key not in machine:
                 errors.append(f"machine.{key} is missing")
+        if "gpu_mem_total_mib" not in machine and "gpu_mem_total_mb" not in machine:
+            # baseline templates include the _mib key (value may be null)
+            pass
     for key in ("git_commit", "checkpoint_sha256", "ros_rate_hz"):
         if key not in data:
             errors.append(f"{key} is missing (null is allowed, the key is not)")
@@ -359,10 +375,14 @@ def _validate_frame_record(index: int, frame: Any) -> list[str]:
         errors.append(f"{prefix}.warmup must be a boolean")
     for key in FRAME_TIME_FIELDS:
         if not isinstance(frame.get(key), int):
-            errors.append(f"{prefix}.{key} must be an integer nanosecond stamp")
+            errors.append(f"{prefix}.{key} must be an integer steady-clock nanosecond stamp")
     for key in ("e2e_ms", "inference_ms"):
         if not isinstance(frame.get(key), (int, float)):
             errors.append(f"{prefix}.{key} must be numeric")
+    for key in ("sensor_to_publish_ms", "input_seq", "header_stamp_sec", "header_stamp_nsec"):
+        val = frame.get(key, None)
+        if val is not None and not isinstance(val, (int, float)):
+            errors.append(f"{prefix}.{key} must be numeric or null")
     times = [frame.get(k) for k in FRAME_TIME_FIELDS]
     if all(isinstance(t, int) for t in times):
         for a, b, na, nb in zip(
@@ -391,11 +411,35 @@ def _validate_resource_record(index: int, sample: Any) -> list[str]:
     if not sample.get("t_wall"):
         errors.append(f"{prefix}.t_wall is missing")
     if not isinstance(sample.get("t_mono_ns"), int):
-        errors.append(f"{prefix}.t_mono_ns must be an integer")
+        errors.append(f"{prefix}.t_mono_ns must be an integer steady-clock stamp")
     if not sample.get("tool"):
-        errors.append(f"{prefix}.tool is missing (e.g. pynvml, nvidia-smi, psutil)")
+        errors.append(f"{prefix}.tool is missing (e.g. 'pynvml,psutil')")
+    for key in RESOURCE_REQUIRED_KEYS:
+        if key not in sample:
+            errors.append(f"{prefix}.{key} is missing (null is allowed, the key is not)")
     for key in RESOURCE_NULLABLE:
         val = sample.get(key)
         if val is not None and not isinstance(val, (int, float)):
             errors.append(f"{prefix}.{key} must be numeric or null")
+    return errors
+
+
+def validate_token_map_record(data: Any) -> list[str]:
+    """Validate one line of <run_id>_tokens.jsonl."""
+    if not isinstance(data, dict):
+        return ["token map record must be a JSON object"]
+    errors: list[str] = []
+    if data.get("record_type") != "token_map":
+        errors.append("record_type must be 'token_map'")
+    if not data.get("run_id"):
+        errors.append("run_id is missing")
+    for key in ("header_stamp_sec", "header_stamp_nsec"):
+        if key not in data:
+            errors.append(f"{key} is missing (null is allowed on templates, the key is not)")
+        elif data[key] is not None and not isinstance(data[key], int):
+            errors.append(f"{key} must be an integer or null")
+    if "sample_token" not in data:
+        errors.append("sample_token is missing (null is allowed, the key is not)")
+    elif data["sample_token"] is not None and not isinstance(data["sample_token"], str):
+        errors.append("sample_token must be a string or null")
     return errors

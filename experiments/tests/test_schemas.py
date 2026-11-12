@@ -1,4 +1,4 @@
-"""Schema tests for submissions and the Horse-review profiler draft."""
+"""Schema tests for submissions and the v1 profiler contract."""
 
 from __future__ import annotations
 
@@ -7,13 +7,34 @@ from pathlib import Path
 
 from experiments.dummy_predictions import generate_fixture_submission, write_submission
 from experiments.schemas import (
+    SCHEMA_VERSION,
     is_dummy_submission,
     validate_profiler_run,
     validate_submission,
+    validate_token_map_record,
 )
 
 REPO = Path(__file__).resolve().parents[2]
 LOGGING = REPO / "experiments" / "logging_schema"
+
+SUMMARY_MEASURED = (
+    "e2e_mean_ms",
+    "e2e_p50_ms",
+    "e2e_p95_ms",
+    "inference_mean_ms",
+    "inference_p50_ms",
+    "inference_p95_ms",
+    "sensor_to_publish_mean_ms",
+    "cpu_process_percent_mean",
+    "cpu_system_percent_mean",
+    "gpu_util_percent_mean",
+    "gpu_mem_baseline_mib",
+    "gpu_mem_mib_peak",
+    "gpu_mem_mib_peak_minus_baseline",
+    "host_ram_process_mib_peak",
+    "host_ram_system_used_mib_peak",
+    "dropped_frames",
+)
 
 
 def test_fixture_submission_is_valid_and_stamped_dummy(tmp_path):
@@ -46,23 +67,42 @@ def test_submission_rejects_too_many_boxes():
 
 def test_example_run_template_valid_when_empty_allowed():
     data = json.loads((LOGGING / "example_run.json").read_text())
+    assert data["schema_version"] == SCHEMA_VERSION
     assert data["frames"] == []
     assert data["resource_samples"] == []
+    assert data["dropped_frames"] is None
+    assert data["gpu_mem_baseline_mib"] is None
+    assert data["clock"]["duration_api"] == "time.monotonic_ns"
+    assert data["tools"]["kind"] == "python_sidecar"
+    assert data["tools"]["subscribes"] == "/perception/metrics"
+    assert data["topic_metrics"] == "/perception/metrics"
+    note = data["machine"]["resource_scope_note"]
+    assert "WSL VM" in note and "not Windows" in note
     summary = data["summary"]
-    measured = [
-        "e2e_mean_ms",
-        "e2e_p50_ms",
-        "e2e_p95_ms",
-        "inference_mean_ms",
-        "cpu_percent_mean",
-        "gpu_util_percent_mean",
-        "gpu_mem_mb_peak",
-        "host_ram_mb_peak",
-    ]
-    for key in measured:
+    for key in SUMMARY_MEASURED:
+        assert key in summary, key
         assert summary[key] is None, key
     errors = validate_profiler_run(data, allow_empty=True)
     assert errors == [], errors
+
+
+def test_templates_have_no_retired_mb_or_ambiguous_cpu_fields():
+    banned = (
+        "gpu_mem_mb",
+        "host_ram_mb",
+        "gpu_mem_total_mb",
+        "host_ram_total_mb",
+        "gpu_mem_mb_peak",
+        "host_ram_mb_peak",
+        "cpu_percent_mean",
+        '"cpu_percent"',
+    )
+    for path in LOGGING.iterdir():
+        if path.suffix not in {".json", ".jsonl", ".csv", ".md"}:
+            continue
+        text = path.read_text()
+        for token in banned:
+            assert token not in text, (path.name, token)
 
 
 def test_example_run_not_valid_as_completed_log():
@@ -71,20 +111,53 @@ def test_example_run_not_valid_as_completed_log():
     assert any("empty" in e for e in errors)
 
 
+def test_retired_field_names_are_rejected():
+    data = json.loads((LOGGING / "example_run.json").read_text())
+    data["summary"]["gpu_mem_mb_peak"] = None
+    errors = validate_profiler_run(data, allow_empty=True)
+    assert any("retired" in e or "gpu_mem_mb" in e for e in errors)
+
+
 def test_csv_templates_are_header_only():
-    for name in ("example_run.csv", "example_frames.csv", "example_resources.csv"):
+    for name in (
+        "example_run.csv",
+        "example_frames.csv",
+        "example_resources.csv",
+        "example_tokens.csv",
+    ):
         text = (LOGGING / name).read_text()
         lines = [ln for ln in text.splitlines() if ln.strip()]
         assert len(lines) == 1, name
         assert "," in lines[0]
+    assert "gpu_mem_mib" in (LOGGING / "example_resources.csv").read_text()
+    assert "cpu_process_percent" in (LOGGING / "example_resources.csv").read_text()
+    assert "sensor_to_publish_ms" in (LOGGING / "example_frames.csv").read_text()
+    assert "dropped_frames" in (LOGGING / "example_run.csv").read_text()
+    assert "gpu_mem_baseline_mib" in (LOGGING / "example_run.csv").read_text()
 
 
 def test_jsonl_templates_have_no_frame_or_resource_rows():
     assert (LOGGING / "example_frames.jsonl").read_text() == ""
     assert (LOGGING / "example_resources.jsonl").read_text() == ""
+    assert (LOGGING / "example_tokens.jsonl").read_text() == ""
     run_line = json.loads((LOGGING / "example_run.jsonl").read_text().strip())
     assert run_line["record_type"] == "run"
+    assert run_line["schema_version"] == SCHEMA_VERSION
     assert run_line["notes"].startswith("PLACEHOLDER")
+
+
+def test_token_map_template_and_validator():
+    data = json.loads((LOGGING / "token_map.template.json").read_text())
+    assert data["_label"].startswith("PLACEHOLDER")
+    assert data["record_type"] == "token_map"
+    assert data["header_stamp_sec"] is None
+    assert data["sample_token"] is None
+    # Templates keep the keys; a real line must have run_id and record_type.
+    # The template run_id is a placeholder string, which is enough to validate shape.
+    errors = validate_token_map_record(
+        {k: v for k, v in data.items() if not k.startswith("_")}
+    )
+    assert errors == [], errors
 
 
 def test_frame_timestamp_order_and_e2e_consistency():
@@ -95,6 +168,9 @@ def test_frame_timestamp_order_and_e2e_consistency():
         "record_type": "frame",
         "run_id": run["run_id"],
         "frame_index": 0,
+        "input_seq": None,
+        "header_stamp_sec": None,
+        "header_stamp_nsec": None,
         "sample_token": None,
         "warmup": False,
         "t_receive_ns": recv,
@@ -109,6 +185,7 @@ def test_frame_timestamp_order_and_e2e_consistency():
         "preprocess_ms": None,
         "inference_ms": 0.001,
         "postprocess_ms": None,
+        "sensor_to_publish_ms": None,
     }
     run["frames"] = [frame]
     assert validate_profiler_run(run, allow_empty=False) == []

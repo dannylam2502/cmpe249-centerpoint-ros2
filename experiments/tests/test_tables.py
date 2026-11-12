@@ -5,6 +5,9 @@ from __future__ import annotations
 from experiments.constants import PLACEHOLDER
 from experiments.tables import (
     DETECTION_HEADERS,
+    LATENCY_HEADERS,
+    gpu_mem_peak_minus_baseline_mib,
+    latency_rows,
     render_all,
     to_latex,
     to_markdown,
@@ -50,3 +53,71 @@ def test_markdown_and_latex_empty_row():
     tex = to_latex(["A", "B"], [], caption="Empty", label="tab:x")
     assert PLACEHOLDER in tex
     assert r"\begin{table}" in tex
+
+
+def test_empty_latency_table_has_v1_columns_and_em_dash():
+    rendered = render_all([])
+    md = rendered["latency_md"]
+    for header in (
+        "CPU proc %",
+        "CPU sys %",
+        "GPU mem peak-base (MiB)",
+        "RAM proc peak (MiB)",
+        "RAM sys used peak (MiB)",
+        "dropped frames",
+    ):
+        assert header in md
+        assert header in LATENCY_HEADERS
+    # No fabricated resource numbers in the empty table.
+    assert md.count(PLACEHOLDER) >= len(LATENCY_HEADERS)
+
+
+def test_gpu_mem_delta_requires_both_peak_and_baseline():
+    assert gpu_mem_peak_minus_baseline_mib({"gpu_mem_mib_peak": 100}) is None
+    assert gpu_mem_peak_minus_baseline_mib({"gpu_mem_baseline_mib": 30}) is None
+    assert gpu_mem_peak_minus_baseline_mib({}) is None
+    # Reduction logic only — this is not a deliverable figure or RESULTS row.
+    assert gpu_mem_peak_minus_baseline_mib(
+        {"gpu_mem_mib_peak": 100, "gpu_mem_baseline_mib": 30}
+    ) == 70
+    assert gpu_mem_peak_minus_baseline_mib(
+        {"gpu_mem_mib_peak_minus_baseline": 12, "gpu_mem_mib_peak": 100, "gpu_mem_baseline_mib": 30}
+    ) == 12
+
+
+def test_latency_row_reports_delta_not_raw_peak_and_dropped_frames():
+    run = {
+        "manifest": {"config": {"run_config": "unit_test_row", "model": "pillar", "precision": "fp32"}},
+        "profiler": {
+            "gpu_mem_baseline_mib": 20,
+            "dropped_frames": 3,
+            "summary": {
+                "e2e_mean_ms": 1.0,
+                "e2e_p50_ms": 1.0,
+                "e2e_p95_ms": 1.0,
+                "inference_mean_ms": 1.0,
+                "inference_p50_ms": 1.0,
+                "inference_p95_ms": 1.0,
+                "cpu_process_percent_mean": 1.0,
+                "cpu_system_percent_mean": 1.0,
+                "gpu_util_percent_mean": 1.0,
+                "gpu_mem_mib_peak": 50,
+                "gpu_mem_baseline_mib": 20,
+                "host_ram_process_mib_peak": 1,
+                "host_ram_system_used_mib_peak": 1,
+                "n_frames": 4,
+            },
+        },
+    }
+    rows = latency_rows([run])
+    assert len(rows) == 1
+    # GPU mem column is peak-base (50-20=30), not raw peak 50.
+    gpu_col = LATENCY_HEADERS.index("GPU mem peak-base (MiB)")
+    dropped_col = LATENCY_HEADERS.index("dropped frames")
+    assert rows[0][gpu_col] == "30"
+    assert rows[0][dropped_col] == "3"
+    # Peak without baseline stays empty.
+    del run["profiler"]["summary"]["gpu_mem_baseline_mib"]
+    del run["profiler"]["gpu_mem_baseline_mib"]
+    rows = latency_rows([run])
+    assert rows[0][gpu_col] == PLACEHOLDER

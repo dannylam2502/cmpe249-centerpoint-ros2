@@ -210,20 +210,64 @@ LATENCY_HEADERS = [
     "infer mean",
     "infer p50",
     "infer p95",
-    "CPU %",
+    "CPU proc %",
+    "CPU sys %",
     "GPU util %",
-    "GPU mem",
-    "Host RAM",
+    "GPU mem peak-base (MiB)",
+    "RAM proc peak (MiB)",
+    "RAM sys used peak (MiB)",
+    "dropped frames",
     "n",
 ]
+
+
+def gpu_mem_peak_minus_baseline_mib(
+    summary: dict[str, Any] | None = None,
+    *,
+    peak: Any = None,
+    baseline: Any = None,
+) -> Any:
+    """Return peak - baseline GPU mem in MiB, or None if either side is missing.
+
+    Raw peak is never used as a stand-in for the delta.
+    """
+    summary = summary or {}
+    if not is_missing(summary.get("gpu_mem_mib_peak_minus_baseline")):
+        return summary.get("gpu_mem_mib_peak_minus_baseline")
+    if is_missing(peak):
+        peak = summary.get("gpu_mem_mib_peak")
+    if is_missing(baseline):
+        baseline = summary.get("gpu_mem_baseline_mib")
+    if is_missing(peak) or is_missing(baseline):
+        return None
+    return float(peak) - float(baseline)
+
+
+def _profiler_summary(run: dict[str, Any]) -> dict[str, Any]:
+    profiler = run.get("profiler") or run.get("latency") or {}
+    if isinstance(profiler, dict) and isinstance(profiler.get("summary"), dict):
+        summary = dict(profiler["summary"])
+        if is_missing(summary.get("gpu_mem_baseline_mib")):
+            summary["gpu_mem_baseline_mib"] = profiler.get("gpu_mem_baseline_mib") or run.get(
+                "gpu_mem_baseline_mib"
+            )
+        if is_missing(summary.get("dropped_frames")):
+            summary["dropped_frames"] = profiler.get("dropped_frames")
+            if is_missing(summary["dropped_frames"]):
+                summary["dropped_frames"] = run.get("dropped_frames")
+        return summary
+    if isinstance(profiler, dict) and profiler:
+        return profiler
+    if isinstance(run.get("summary"), dict):
+        return run["summary"]
+    return {}
 
 
 def latency_rows(runs: Sequence[dict[str, Any]]) -> list[list[str]]:
     """Latency rows come from an attached profiler summary, never from guesses."""
     rows = []
     for run in runs:
-        profiler = run.get("profiler") or run.get("latency") or {}
-        summary = profiler.get("summary") or profiler
+        summary = _profiler_summary(run)
         if not any(
             not is_missing(summary.get(k))
             for k in (
@@ -231,6 +275,7 @@ def latency_rows(runs: Sequence[dict[str, Any]]) -> list[list[str]]:
                 "e2e_p50_ms",
                 "inference_mean_ms",
                 "n_frames",
+                "dropped_frames",
             )
         ):
             # No profiler data — skip inventing a row of dashes bound to a run
@@ -252,10 +297,13 @@ def latency_rows(runs: Sequence[dict[str, Any]]) -> list[list[str]]:
                 fmt(summary.get("inference_mean_ms"), digits=2),
                 fmt(summary.get("inference_p50_ms"), digits=2),
                 fmt(summary.get("inference_p95_ms"), digits=2),
-                fmt(summary.get("cpu_percent_mean"), digits=1),
+                fmt(summary.get("cpu_process_percent_mean"), digits=1),
+                fmt(summary.get("cpu_system_percent_mean"), digits=1),
                 fmt(summary.get("gpu_util_percent_mean"), digits=1),
-                fmt(summary.get("gpu_mem_mb_peak") or summary.get("gpu_mem_mib_peak"), digits=0),
-                fmt(summary.get("host_ram_mb_peak") or summary.get("host_ram_mib_peak"), digits=0),
+                fmt(gpu_mem_peak_minus_baseline_mib(summary), digits=0),
+                fmt(summary.get("host_ram_process_mib_peak"), digits=0),
+                fmt(summary.get("host_ram_system_used_mib_peak"), digits=0),
+                fmt(summary.get("dropped_frames"), digits=0),
                 fmt(summary.get("n_frames"), digits=0),
             ]
         )
