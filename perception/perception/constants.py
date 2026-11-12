@@ -63,12 +63,16 @@ OPENPCDET_COMMIT_DATE = "2025-10-08 18:56:40 +0800"
 # Config filenames shipped under perception/configs/ (copied from OpenPCDet).
 PILLAR_CFG_NAME = "cbgs_dyn_pp_centerpoint.yaml"
 VOXEL_CFG_NAME = "cbgs_voxel0075_res3d_centerpoint.yaml"
+VOXEL01_CFG_NAME = "cbgs_voxel01_res3d_centerpoint.yaml"
 
-# Model yaml facts, verified against the copied configs.
+# Model yaml facts, verified against the copied configs (voxel01 inherits
+# range and voxel size from tools/cfgs/dataset_configs/nuscenes_dataset.yaml).
 PILLAR_VOXEL_SIZE = (0.2, 0.2, 8.0)
 PILLAR_POINT_CLOUD_RANGE = (-51.2, -51.2, -5.0, 51.2, 51.2, 3.0)
 VOXEL_VOXEL_SIZE = (0.075, 0.075, 0.2)
 VOXEL_POINT_CLOUD_RANGE = (-54.0, -54.0, -5.0, 54.0, 54.0, 3.0)
+VOXEL01_VOXEL_SIZE = (0.1, 0.1, 0.2)
+VOXEL01_POINT_CLOUD_RANGE = (-51.2, -51.2, -5.0, 51.2, 51.2, 3.0)
 VOXEL_MAX_POINTS_PER_VOXEL = 10
 VOXEL_MAX_NUMBER_OF_VOXELS_TEST = 160000
 VOXEL_MAX_NUMBER_OF_VOXELS_TRAIN = 120000
