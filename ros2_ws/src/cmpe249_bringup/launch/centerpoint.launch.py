@@ -63,6 +63,7 @@ def _launch_setup(context, *args, **kwargs):
     device = LaunchConfiguration("device")
     nsweeps = LaunchConfiguration("nsweeps")
     detector_python = LaunchConfiguration("detector_python")
+    notes = LaunchConfiguration("notes")
 
     source_val = source.perform(context)
     bag_playback = source_val == "bag"
@@ -209,6 +210,7 @@ def _launch_setup(context, *args, **kwargs):
                 "cfg_path": cfg_path,
                 "used_stub": force_stub_val,  # allow_stub alone is not proof of stub boxes
                 "nsweeps": nsweeps,
+                "notes": notes,
                 "bag_playback": bag_playback,
                 "topic_in": "/lidar/points",
                 "topic_out": "/detections" if metrics_topic == "/perception/metrics" else f"/{model_value}/detections",
@@ -314,5 +316,7 @@ def generate_launch_description() -> LaunchDescription:
                               description="wsl_vm, native_linux, or other. Empty -> auto-detect. On the MSI set wsl_vm."),
         DeclareLaunchArgument("checkpoint_sha256", default_value="",
                               description="SHA-256 of the weight file actually loaded, if already known. Otherwise computed from ckpt_* when the file exists."),
+        DeclareLaunchArgument("notes", default_value="",
+                              description="Free-text run notes written into the profiler run record (e.g. perception git SHA)."),
     ]
     return LaunchDescription(declared + [OpaqueFunction(function=_launch_setup)])

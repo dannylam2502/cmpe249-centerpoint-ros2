@@ -236,7 +236,7 @@ Do not install screenshot tools in WSL. From Windows PowerShell, capture the pri
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\tklqd\cmpe249-transfer\capture_screen.ps1 -OutPath C:\Users\tklqd\cmpe249-transfer\rviz_pillar_<time>.png
 ```
 
-The script lives in `tools/capture_screen.ps1` and uses `System.Drawing.Graphics.CopyFromScreen`. Copy the PNG onto the box with CopyToBox as `ros2_ws/docs/rviz_pillar_<time>.png`. Close the RViz window before SIGINT of the launch (upstream rviz2 SIGINT core dump).
+The script lives in `tools/capture_screen.ps1`. It finds the window whose title matches `rviz` (WSLg may host it as `msrdc`), restores it, and captures that window's rectangle — including a non-primary monitor. A primary-screen grab can miss RViz entirely. Copy the PNG onto the box with CopyToBox as `ros2_ws/docs/rviz_pillar_<time>.png`. Close the RViz window before SIGINT of the launch (upstream rviz2 SIGINT core dump).
 
 ## Publisher rate and per-stage timing
 

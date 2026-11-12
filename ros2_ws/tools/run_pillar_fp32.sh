@@ -15,6 +15,20 @@ DATA="${DATA:-$HOME/data/nuscenes}"
 SHA="${SHA:-955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a}"
 OUT="${OUT:-$WS/logs}"
 RUN_ID="${RUN_ID:-msi_pillar_fp32_prelim}"
+PERCEPTION_ROOT="${PERCEPTION_ROOT:-$HOME/cmpe249/perception}"
+if [ -d "$PERCEPTION_ROOT/.git" ]; then
+  PERCEPTION_SHA=$(git -C "$PERCEPTION_ROOT" rev-parse HEAD)
+  PERCEPTION_DIRTY=$(git -C "$PERCEPTION_ROOT" status --porcelain)
+else
+  PERCEPTION_SHA="unknown"
+  PERCEPTION_DIRTY=""
+fi
+if [ -n "$PERCEPTION_DIRTY" ]; then
+  PERCEPTION_NOTE="perception_git=$PERCEPTION_SHA (dirty, imported in place read-only)"
+else
+  PERCEPTION_NOTE="perception_git=$PERCEPTION_SHA (clean, imported in place read-only)"
+fi
+NOTES="${NOTES:-$PERCEPTION_NOTE}"
 
 if [ ! -x "$PCDET_PY" ]; then
   echo "pcdet venv python not found: $PCDET_PY" >&2
@@ -47,6 +61,7 @@ if [ -n "${PYTHONPATH:-}" ]; then
   export PYTHONPATH
 fi
 
+echo "perception $PERCEPTION_NOTE"
 mkdir -p "$OUT"
 cd "$WS"
 
@@ -75,4 +90,5 @@ exec ros2 launch cmpe249_bringup centerpoint.launch.py \
   machine_id:=msi-gp65 \
   resource_scope:=wsl_vm \
   run_id:="$RUN_ID" \
-  output_dir:="$OUT"
+  output_dir:="$OUT" \
+  notes:="$NOTES"

@@ -29,3 +29,6 @@ checkpoints/
 
 # Profiler / token logs (local runs)
 logs/
+
+# Local MSI-only trees (Cap perception is at ~/cmpe249/perception).
+third_party/
