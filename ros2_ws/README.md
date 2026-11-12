@@ -98,6 +98,8 @@ Useful launch arguments:
 | `ckpt_voxel0075` / `cfg_voxel0075` | `''` | Explicit voxel0075 checkpoint and config (no env lookup) |
 | `allow_stub` | `false` | Factory may return `StubDetector` if a real model cannot be built |
 | `force_stub` | `false` | Call `create_predictor('stub', device='cpu')` explicitly (synthetic) |
+| `fail_soft` | `true` | If true, `predict()` failures publish empty detections. Set `false` for a real-model run. |
+| `detector_python` | `''` | If set, prefix the detector with this interpreter (the pcdet venv). Empty uses the entry-point shebang. |
 | `nsweeps` | `10` | Sweeps stacked by the publisher into one PointCloud2 |
 | `device` | `cuda` | Real model device; stub integration uses `cpu` |
 | `perception_module` | `perception` | Import path of Cap's package |
@@ -181,19 +183,60 @@ ros2 launch cmpe249_bringup centerpoint.launch.py \
 
 ## Perception hookup
 
-Cap's `perception` package (`feat/perception` `6e97e3d`) exposes `create_predictor` as specified in `TOPIC_CONTRACT.md` §8 and `IO_SPEC.md`. Install that package into the same Humble environment (or put it on `PYTHONPATH`) and pass explicit checkpoint/config paths — there is no env-var fallback:
+On the MSI, use **Cap's tree read-only** at `~/cmpe249/perception` (`feat/perception` `9d339dd`). Do not edit that tree, and do not put `ros2_ws/third_party/perception` on `PYTHONPATH` (that copy is stale, at `6e97e3d`). The pcdet venv already has Cap's package installed editable from `~/cmpe249/perception`.
+
+The pcdet venv (`~/.venvs/pcdet`) is **not** `--system-site-packages`, so bare `venv/bin/python` cannot import `rclpy`. Source Humble and this workspace first; `PYTHONPATH` then carries `rclpy`, `sensor_msgs`, `vision_msgs`, and the workspace packages into the venv interpreter. `torch` / OpenPCDet stay in the venv. Do not `pip install` into system Python. The official pillar config uses `NMS_TYPE: nms_gpu`, so a `device:=cpu` smoke of the real weights is not valid and is not used.
+
+Pass Cap's cfg/ckpt with the explicit launch args (no env lookup). The pillar weights live at `/mnt/d/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth` (also via `~/cmpe249/checkpoints`). SHA-256, verified on the MSI against `SHA256SUMS` on 2026-11-12 (America/Los_Angeles), is `955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a`. The 24 MiB file was left on `/mnt/d`; it was not copied to ext4.
+
+The wrapper (run only when the 2070 is free; Cap's offline ~74 ms/frame is *their* number, not ours):
+
+```bash
+bash /home/quoc/cmpe249/ros2_ws/tools/run_pillar_fp32.sh
+```
+
+Equivalent `ros2 launch` (after `source /opt/ros/humble/setup.bash` and `source install/setup.bash`, with no `third_party/perception` on `PYTHONPATH`):
 
 ```bash
 ros2 launch cmpe249_bringup centerpoint.launch.py \
-  data_root:=/path/to/nuscenes-mini \
+  data_root:=/home/quoc/data/nuscenes \
   model:=pillar \
   eval_model:=pillar \
-  ckpt_pillar:=/path/to/cbgs_dyn_pp_centerpoint.pth \
-  cfg_pillar:=/path/to/cbgs_dyn_pp_centerpoint.yaml \
-  perception_module:=perception
+  precision:=fp32 \
+  device:=cuda \
+  force_stub:=false \
+  allow_stub:=false \
+  fail_soft:=false \
+  allow_synthetic:=false \
+  keyframes_only:=true \
+  rate:=2.0 \
+  nsweeps:=10 \
+  ckpt_pillar:=/home/quoc/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth \
+  cfg_pillar:=/home/quoc/cmpe249/perception/perception/configs/cbgs_dyn_pp_centerpoint.yaml \
+  checkpoint_sha256:=955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a \
+  detector_python:=/home/quoc/.venvs/pcdet/bin/python \
+  perception_module:=perception \
+  rviz:=true \
+  metrics_logger:=true \
+  warmup_frames:=10 \
+  sample_hz:=10.0 \
+  machine_id:=msi-gp65 \
+  resource_scope:=wsl_vm \
+  run_id:=msi_pillar_fp32_prelim \
+  output_dir:=/home/quoc/cmpe249/ros2_ws/logs
 ```
 
 For the voxel 0.075 model use `model:=voxel`, `eval_model:=voxel0075`, `ckpt_voxel0075:=...`, and `cfg_voxel0075:=...`.
+
+## Windows screenshot of RViz
+
+Do not install screenshot tools in WSL. From Windows PowerShell, capture the primary screen (RViz via WSLg must be visible there):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\tklqd\cmpe249-transfer\capture_screen.ps1 -OutPath C:\Users\tklqd\cmpe249-transfer\rviz_pillar_<time>.png
+```
+
+The script lives in `tools/capture_screen.ps1` and uses `System.Drawing.Graphics.CopyFromScreen`. Copy the PNG onto the box with CopyToBox as `ros2_ws/docs/rviz_pillar_<time>.png`. Close the RViz window before SIGINT of the launch (upstream rviz2 SIGINT core dump).
 
 ## Publisher rate and per-stage timing
 

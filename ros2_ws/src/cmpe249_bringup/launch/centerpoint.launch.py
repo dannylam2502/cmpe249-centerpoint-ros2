@@ -59,8 +59,10 @@ def _launch_setup(context, *args, **kwargs):
     cfg_voxel0075 = LaunchConfiguration("cfg_voxel0075")
     allow_stub = LaunchConfiguration("allow_stub")
     force_stub = LaunchConfiguration("force_stub")
+    fail_soft = LaunchConfiguration("fail_soft")
     device = LaunchConfiguration("device")
     nsweeps = LaunchConfiguration("nsweeps")
+    detector_python = LaunchConfiguration("detector_python")
 
     source_val = source.perform(context)
     bag_playback = source_val == "bag"
@@ -124,6 +126,14 @@ def _launch_setup(context, *args, **kwargs):
 
     def detector(namespace: str | None, model_value: str, condition=None):
         ev = eval_model_for(model_value)
+        # Run the detector with an explicit interpreter (the pcdet venv)
+        # so torch/OpenPCDet come from that venv while rclpy is on PYTHONPATH
+        # from a sourced Humble + workspace. An empty value keeps the
+        # entry-point shebang (system python).
+        py = detector_python.perform(context).strip()
+        node_kwargs = {}
+        if py:
+            node_kwargs["prefix"] = py
         node = Node(
             package="centerpoint_ros",
             executable="centerpoint_node",
@@ -140,11 +150,13 @@ def _launch_setup(context, *args, **kwargs):
                 "perception_module": perception_module,
                 "allow_stub": allow_stub,
                 "force_stub": force_stub,
+                "fail_soft": fail_soft,
                 "ckpt_pillar": ckpt_pillar,
                 "cfg_pillar": cfg_pillar,
                 "ckpt_voxel0075": ckpt_voxel0075,
                 "cfg_voxel0075": cfg_voxel0075,
             }],
+            **node_kwargs,
         )
         actions = [node] if namespace is None else [PushRosNamespace(namespace), node]
         return GroupAction(actions, condition=condition)
@@ -270,6 +282,10 @@ def generate_launch_description() -> LaunchDescription:
                               description="If true, create_predictor may return StubDetector when a real model cannot be built. Default false raises."),
         DeclareLaunchArgument("force_stub", default_value="false",
                               description="Call create_predictor('stub', device='cpu') explicitly. Synthetic boxes; not for eval."),
+        DeclareLaunchArgument("fail_soft", default_value="true",
+                              description="If true, predict() failures publish empty detections instead of dying. Set false for a real-model run so a load/infer error is obvious."),
+        DeclareLaunchArgument("detector_python", default_value="",
+                              description="If set, prefix the detector node with this interpreter (e.g. ~/.venvs/pcdet/bin/python) so torch/OpenPCDet come from that venv. Empty uses the entry-point shebang. Source Humble + the workspace first so rclpy is on PYTHONPATH (the pcdet venv is not --system-site-packages)."),
         DeclareLaunchArgument("nsweeps", default_value="10",
                               description="Sweeps stacked by the publisher (current + nsweeps-1 priors). 1 is a debug single-sweep publish."),
         DeclareLaunchArgument("rate", default_value="2.0",
