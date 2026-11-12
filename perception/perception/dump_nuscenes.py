@@ -818,6 +818,19 @@ def inference_git_commit(repo_dir: str | Path | None = None) -> str | None:
         return None
 
 
+def inference_git_dirty(repo_dir: str | Path | None = None) -> bool | None:
+    """True if tracked files differ from HEAD (so the commit hash alone is not the code that ran)."""
+    root = Path(repo_dir) if repo_dir is not None else Path(__file__).resolve().parents[1]
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=root, text=True, stderr=subprocess.DEVNULL,
+        )
+        return bool(out.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
 def now_pacific() -> str:
     return datetime.now(PACIFIC).strftime("%Y-%m-%d %H:%M:%S %Z")
 
