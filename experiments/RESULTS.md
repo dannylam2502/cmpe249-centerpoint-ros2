@@ -21,11 +21,11 @@ The planned matrix lives in `EXPERIMENT_MATRIX.md`. Regenerated table fragments 
 
 ## Latency and resources
 
-See `LOGGING_SCHEMA.md` (DRAFT for Horse review). No logs yet.
+See `LOGGING_SCHEMA.md` (v1, agreed with Horse, pending freeze). No logs yet. GPU mem is peak minus idle baseline. On the MSI, CPU and host RAM describe the WSL VM, not Windows.
 
-| Run | Model | Precision | Machine | e2e mean | e2e p50 | e2e p95 | infer mean | infer p50 | infer p95 | CPU % | GPU util % | GPU mem | Host RAM | n |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Run | Model | Precision | Machine | e2e mean | e2e p50 | e2e p95 | infer mean | infer p50 | infer p95 | CPU proc % | CPU sys % | GPU util % | GPU mem peak−base (MiB) | RAM proc peak (MiB) | RAM sys used peak (MiB) | dropped frames | n |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## Published OpenPCDet zoo (reference only, official val, not our results)
 

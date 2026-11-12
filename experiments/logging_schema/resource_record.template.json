@@ -5,10 +5,14 @@
   "run_id": "PLACEHOLDER-no-real-data",
   "t_wall": null,
   "t_mono_ns": null,
-  "cpu_percent": null,
+  "cpu_process_percent": null,
+  "cpu_system_percent": null,
   "gpu_util_percent": null,
-  "gpu_mem_mb": null,
-  "host_ram_mb": null,
+  "gpu_mem_mib": null,
+  "host_ram_process_mib": null,
+  "host_ram_system_used_mib": null,
   "tool": null,
-  "gpu_index": null
+  "gpu_index": null,
+  "gpu_temp_c": null,
+  "gpu_clock_mhz": null
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://local.cmpe249/eval/logging_schema/profiler_run.schema.json",
-  "title": "CMPE-249 ROS profiler run (DRAFT for Horse review)",
-  "description": "Bundled run document: metadata + per-frame timings + periodic resource samples. Draft; not a measured result.",
+  "title": "CMPE-249 ROS profiler run (v1, agreed with Horse, pending freeze)",
+  "description": "Bundled run document: metadata + per-frame timings + periodic resource samples. Not a measured result.",
   "type": "object",
   "required": [
     "schema_version",
@@ -16,13 +16,15 @@
     "ros_rate_hz",
     "warmup_frames_excluded",
     "batch_size",
+    "dropped_frames",
+    "gpu_mem_baseline_mib",
     "frames",
     "resource_samples"
   ],
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.0-draft"
+      "const": "1.0"
     },
     "record_type": {
       "type": "string",
@@ -67,7 +69,7 @@
             "null"
           ]
         },
-        "gpu_mem_total_mb": {
+        "gpu_mem_total_mib": {
           "type": [
             "number",
             "null"
@@ -79,9 +81,27 @@
             "null"
           ]
         },
-        "host_ram_total_mb": {
+        "host_ram_total_mib": {
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "resource_scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "wsl_vm",
+            "native_linux",
+            "other",
+            null
+          ]
+        },
+        "resource_scope_note": {
+          "type": [
+            "string",
             "null"
           ]
         }
@@ -128,6 +148,24 @@
       "type": "integer",
       "const": 1
     },
+    "dropped_frames": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "gpu_mem_baseline_mib": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "resource_sample_hz": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "topic_in": {
       "type": [
         "string",
@@ -140,6 +178,18 @@
         "null"
       ]
     },
+    "topic_metrics": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tokens_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "clock": {
       "type": [
         "object",
@@ -147,12 +197,25 @@
       ],
       "properties": {
         "duration": {
+          "type": "string",
+          "const": "steady"
+        },
+        "duration_api": {
           "type": "string"
         },
         "wall": {
           "type": "string"
         },
-        "api": {
+        "wall_used_for": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "e2e": {
+          "type": "string"
+        },
+        "sensor_to_publish": {
           "type": "string"
         }
       },
@@ -164,6 +227,36 @@
         "null"
       ],
       "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subscribes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "topic_contract": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sample_hz": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "gpu": {
           "type": [
             "string",
@@ -171,6 +264,12 @@
           ]
         },
         "cpu_ram": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
           "type": [
             "string",
             "null"
@@ -252,6 +351,24 @@
           "type": "integer",
           "minimum": 0
         },
+        "input_seq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "header_stamp_sec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "header_stamp_nsec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "sample_token": {
           "type": [
             "string",
@@ -303,6 +420,12 @@
             "null"
           ]
         },
+        "sensor_to_publish_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "n_points": {
           "type": [
             "integer",
@@ -325,10 +448,12 @@
         "run_id",
         "t_wall",
         "t_mono_ns",
-        "cpu_percent",
+        "cpu_process_percent",
+        "cpu_system_percent",
         "gpu_util_percent",
-        "gpu_mem_mb",
-        "host_ram_mb",
+        "gpu_mem_mib",
+        "host_ram_process_mib",
+        "host_ram_system_used_mib",
         "tool"
       ],
       "properties": {
@@ -345,7 +470,13 @@
         "t_mono_ns": {
           "type": "integer"
         },
-        "cpu_percent": {
+        "cpu_process_percent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_system_percent": {
           "type": [
             "number",
             "null"
@@ -357,13 +488,19 @@
             "null"
           ]
         },
-        "gpu_mem_mb": {
+        "gpu_mem_mib": {
           "type": [
             "number",
             "null"
           ]
         },
-        "host_ram_mb": {
+        "host_ram_process_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_system_used_mib": {
           "type": [
             "number",
             "null"
@@ -375,6 +512,18 @@
         "gpu_index": {
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "gpu_temp_c": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_clock_mhz": {
+          "type": [
+            "number",
             "null"
           ]
         }
@@ -397,6 +546,12 @@
           ]
         },
         "n_frames": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "dropped_frames": {
           "type": [
             "integer",
             "null"
@@ -438,7 +593,31 @@
             "null"
           ]
         },
-        "cpu_percent_mean": {
+        "sensor_to_publish_mean_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sensor_to_publish_p50_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sensor_to_publish_p95_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_process_percent_mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_system_percent_mean": {
           "type": [
             "number",
             "null"
@@ -450,15 +629,71 @@
             "null"
           ]
         },
-        "gpu_mem_mb_peak": {
+        "gpu_mem_baseline_mib": {
           "type": [
             "number",
             "null"
           ]
         },
-        "host_ram_mb_peak": {
+        "gpu_mem_mib_peak": {
           "type": [
             "number",
+            "null"
+          ]
+        },
+        "gpu_mem_mib_peak_minus_baseline": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_process_mib_peak": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_system_used_mib_peak": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "token_map": {
+      "type": "object",
+      "required": [
+        "record_type",
+        "run_id",
+        "header_stamp_sec",
+        "header_stamp_nsec",
+        "sample_token"
+      ],
+      "properties": {
+        "record_type": {
+          "type": "string",
+          "const": "token_map"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "header_stamp_sec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "header_stamp_nsec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sample_token": {
+          "type": [
+            "string",
             "null"
           ]
         }

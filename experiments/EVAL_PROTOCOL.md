@@ -12,7 +12,7 @@ This document is the contract for every number that will appear in the Nov 19 ta
 Companion documents (living, take precedence for tables and log fields):
 
 - `EXPERIMENT_MATRIX.md` — planned accuracy, system, and ablation cells (all `—` until measured).
-- `LOGGING_SCHEMA.md` — **DRAFT for Horse review**: per-frame timings, periodic resource samples, run metadata, JSON / JSONL / CSV.
+- `LOGGING_SCHEMA.md` — v1, agreed with Horse (pending freeze): per-frame timings, periodic resource samples, run metadata, JSON / JSONL / CSV, token-map join.
 - `handoff/PREDICTION_DUMP_FORMAT.md` — submission JSON the perception lead should dump.
 
 
@@ -174,7 +174,7 @@ Do not add training-time ablations, new heads, or architecture search. If a plan
 
 ## 6. Latency and resource table (ROS lead)
 
-The proposed log contract is **`LOGGING_SCHEMA.md` (DRAFT for Horse review)** plus templates in `logging_schema/`. This section is the table-level summary.
+The log contract is **`LOGGING_SCHEMA.md` (v1, agreed with Horse, pending freeze)** plus templates in `logging_schema/`. The producer side is `ros2_ws/TOPIC_CONTRACT.md` on `feat/ros2` and `cmpe249_msgs/PerceptionMetrics` on `/perception/metrics`, collected by the Python sidecar. This section is the table-level summary.
 
 Eval will typeset the table. ROS owns the measurement protocol and the raw logs. Until logs arrive, the table stays empty.
 
@@ -186,27 +186,30 @@ For each **model × precision × machine** actually run:
 |---|---|
 | Model | `pillar` / `voxel0075` / `voxel01` |
 | Precision | `fp32` / `fp16` |
-| Machine | short id plus GPU name (e.g. `msi-gp65 / RTX 2070 8 GB`) |
-| End-to-end latency (ms) | mean, p50, p95 |
-| Inference-only latency (ms) | mean, p50, p95 |
-| CPU % | mean (define the basis: whole node vs process) |
+| Machine | short id plus GPU name (e.g. `msi-gp65 / RTX 2070 8 GB`). On the MSI, CPU and host RAM describe the WSL VM, not Windows. |
+| End-to-end latency (ms) | mean, p50, p95 of node-internal `e2e_ms` (steady publish − receive) |
+| Inference-only latency (ms) | mean, p50, p95 of `inference_ms` |
+| CPU process % | mean of `cpu_process_percent` (detector PID, % of one core, may exceed 100) |
+| CPU system % | mean of `cpu_system_percent` (0–100 across all cores) |
 | GPU utilization % | mean |
-| GPU memory (MiB) | peak |
-| Host RAM (MiB) | peak |
-| `n_frames` | frames that entered the summary |
+| GPU memory (MiB) | **peak − idle baseline**. On WSL, `gpu_mem_mib` is device-wide. If peak or baseline is missing, the cell is `—`. |
+| Host RAM process (MiB) | peak RSS of the detector process |
+| Host RAM system used (MiB) | peak system used (WSL VM on the MSI) |
+| `dropped_frames` | input-queue drops (depth 1, best-effort; by design, must be visible) |
+| `n_frames` | non-warmup frames in the summary |
 | Provenance | checkpoint SHA256 (short), commit, date, config id |
 
-End-to-end is point-cloud subscribe → detection publish (or the documented equivalent). Inference-only is the model call, excluding ROS serialization and RViz. Both are required. Batch size is 1. Close desktop GPU apps; do not render cameras in RViz during timing runs.
+End-to-end is node-internal (steady clock, publish minus receive). Inference-only is the model call. Optional `sensor_to_publish_ms` is not a headline column. Batch size is 1. Close desktop GPU apps; do not render cameras in RViz during timing runs.
 
 ### 6.2 Log format
 
-The expected JSON schema is in `handoff/ROS_PROFILER_LOG_FORMAT.md`. Per-frame records plus a summary block. Eval will recompute mean / p50 / p95 from the per-frame arrays and compare them to the summary; a mismatch is a blocker, not something to paper over.
+The contract is `LOGGING_SCHEMA.md`. Per-frame records, periodic resource samples, a token-map join file, and an optional summary block. Eval will recompute mean / p50 / p95 from the per-frame arrays and compare them to the summary; a mismatch is a blocker, not something to paper over.
 
 ### 6.3 Empty table (no logs yet)
 
-| Model | Precision | Machine | e2e mean / p50 / p95 (ms) | infer mean / p50 / p95 (ms) | CPU % | GPU util % | GPU mem (MiB) | Host RAM (MiB) | n | Provenance |
-|---|---|---|---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — | — | — | — |
+| Model | Precision | Machine | e2e mean / p50 / p95 (ms) | infer mean / p50 / p95 (ms) | CPU proc % | CPU sys % | GPU util % | GPU mem peak−base (MiB) | RAM proc peak (MiB) | RAM sys used peak (MiB) | dropped frames | n | Provenance |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ---
 
@@ -287,7 +290,7 @@ Unit tests: `pytest` from the repo root, using the eval venv.
 
 **Perception (target Nov 16–17 for mini, later for val).** One nuScenes submission JSON per matrix / ablation cell, boxes in the **global** frame, official class names, at most 500 boxes per sample, a result list for every sample token, plus the checkpoint SHA256 and the config that produced the dump. Full schema: `handoff/PREDICTION_DUMP_FORMAT.md`.
 
-**ROS (target Nov 17–18, again Nov 23–25).** Profiler JSON (or an equivalent log that we can convert) with per-frame end-to-end and inference-only latencies and the resource fields in §6. Full schema: `handoff/ROS_PROFILER_LOG_FORMAT.md`.
+**ROS / Horse (target Nov 17–18, again Nov 23–25).** Profiler JSONL from the Python sidecar (`/perception/metrics`, `cmpe249_msgs/PerceptionMetrics`) with the v1 fields in `LOGGING_SCHEMA.md` (agreed with Horse, pending freeze).
 
 **Docs / platform.** The team GitHub repo, once it exists, should receive this tree on `feat/eval`. Commits that land on GitHub must be made from a teammate's own GitHub identity. nuScenes-mini (and later val) must be placed on disk by whoever holds the nuscenes.org account; this role will not scrape or guess credentials.
 

@@ -4,6 +4,9 @@
   "record_type": "frame",
   "run_id": "PLACEHOLDER-no-real-data",
   "frame_index": null,
+  "input_seq": null,
+  "header_stamp_sec": null,
+  "header_stamp_nsec": null,
   "sample_token": null,
   "warmup": null,
   "t_receive_ns": null,
@@ -18,6 +21,7 @@
   "preprocess_ms": null,
   "inference_ms": null,
   "postprocess_ms": null,
+  "sensor_to_publish_ms": null,
   "n_points": null,
   "n_detections": null
 }

@@ -12,7 +12,7 @@ Do **not** put this work into `/workspace/cmpe249/repo` (that is the professor's
 |---|---|
 | `experiments/EVAL_PROTOCOL.md` | Metrics, splits, provenance, failure-analysis plan |
 | `experiments/EXPERIMENT_MATRIX.md` | Pillar vs Voxel, FP32 vs FP16, ablations, system matrix (all cells `—`) |
-| `experiments/LOGGING_SCHEMA.md` | **DRAFT for Horse review** — latency/resource log contract |
+| `experiments/LOGGING_SCHEMA.md` | v1, agreed with Horse (pending freeze) — latency/resource log contract |
 | `experiments/logging_schema/` | JSON Schema + empty JSON/JSONL/CSV templates |
 | `experiments/handoff/PREDICTION_DUMP_FORMAT.md` | Perception dump contract |
 | `experiments/RESULTS.md` | Living result tables (currently empty) |
