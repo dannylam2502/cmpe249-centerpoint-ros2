@@ -69,7 +69,12 @@ def load_run_file(path: Path) -> Optional[dict[str, Any]]:
     return data
 
 
-def load_runs(runs_dir: str | Path | None, *, include_dummy: bool = False) -> list[dict[str, Any]]:
+def load_runs(
+    runs_dir: str | Path | None,
+    *,
+    include_dummy: bool = False,
+    include_superseded: bool = False,
+) -> list[dict[str, Any]]:
     if not runs_dir:
         return []
     root = Path(runs_dir)
@@ -78,11 +83,18 @@ def load_runs(runs_dir: str | Path | None, *, include_dummy: bool = False) -> li
     files = sorted(root.glob("**/metrics*.json"))
     runs: list[dict[str, Any]] = []
     for path in files:
+        # Harness payloads only. Official DetectionEval writes
+        # metrics_summary.json / metrics_details.json next to them.
+        if path.name not in {"metrics.json", "metrics_DUMMY.json", "metrics_REFUSED.json"}:
+            continue
         data = load_run_file(path)
         if data is None:
             continue
         dummy = bool(data.get("dummy") or (data.get("manifest") or {}).get("dummy"))
         if dummy and not include_dummy:
+            continue
+        superseded = bool(data.get("superseded") or (data.get("manifest") or {}).get("superseded"))
+        if superseded and not include_superseded:
             continue
         if dummy:
             data = dict(data)

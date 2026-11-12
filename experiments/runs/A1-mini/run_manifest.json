@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "status": "ok",
+  "dummy": false,
+  "label": "official-eval",
+  "dummy_mode": null,
+  "config": {
+    "run_config": "A1-mini",
+    "eval_config": "detection_cvpr_2019",
+    "model": "pillar",
+    "precision": "fp32",
+    "matrix_cell_id": "A1-mini"
+  },
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "git_commit": "5069851054b1d4e378aa3b540f73e95f15635c68",
+  "git_dirty": true,
+  "split": {
+    "version": "v1.0-mini",
+    "eval_set": "mini_val",
+    "caveat": "mini_val is 2 scenes (scene-0103, scene-0916), commonly ~81 keyframe samples; mini numbers are noisy and are not zoo-comparable."
+  },
+  "dataroot": "/workspace/cmpe249/eval_data/nuscenes",
+  "result_path": "/workspace/cmpe249/perception/results/pillar_fp32_mini_A1/A1-mini_pillar_fp32_v1.0-mini_mini_val.json",
+  "result_sha256": "bccdd72ad38efea4f7c589407941c75594462901ff4c39f693564ecde6d6614c",
+  "output_dir": "/workspace/cmpe249/eval_work/experiments/runs/A1-mini",
+  "timestamp": {
+    "utc": "2026-11-12T23:13:54.280080+00:00",
+    "america_los_angeles": "2026-11-12T15:13:54.280080-08:00",
+    "timezone_label": "America/Los_Angeles"
+  },
+  "machine": {
+    "hostname": "grok-bot-vm-532871163",
+    "platform": "Linux-6.12.113+-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "cpu": "x86_64",
+    "gpu_name": null,
+    "gpu_mem_total_mib": null
+  },
+  "notes": "Official DetectionEval of Cap's clean mini_val dump from perception commit 7cce4d79d04dd918be755748c3186571b5db2901, git_dirty=false. Split is nuScenes v1.0-mini, mini_val (2 scenes, 81 samples), NOT comparable to zoo val numbers. Dataroot /workspace/cmpe249/eval_data/nuscenes (official v1.0-mini metadata+maps). Config detection_cvpr_2019. Clean re-dump of Pillar FP32 (A1-mini). Supersedes the earlier dirty-tree run in experiments/runs/pillar_fp32_mini_val (inference c4da4a3 plus uncommitted 44506f8).",
+  "hostname_user": "box",
+  "perception_inference_provenance": {
+    "inference_git_commit": "7cce4d79d04dd918be755748c3186571b5db2901",
+    "inference_git_dirty": false,
+    "dump_score_threshold": 0.05,
+    "head_score_threshold_override": {
+      "original": 0.1,
+      "set_to": 0.05
+    },
+    "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+    "dump_timestamp_america_los_angeles": "2026-11-12 15:05:51 America/Los_Angeles",
+    "dump_machine": "MSI / NVIDIA GeForce RTX 2070"
+  },
+  "compared_to_cap_eval": {
+    "match": "exact",
+    "note": "mAP, NDS, five TP errors, and all 10 per-class APs are bit-identical to Cap's eval_mini_val metrics_summary.json and summary.json."
+  }
+}

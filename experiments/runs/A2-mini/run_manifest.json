@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "status": "ok",
+  "dummy": false,
+  "label": "official-eval",
+  "dummy_mode": null,
+  "config": {
+    "run_config": "A2-mini",
+    "eval_config": "detection_cvpr_2019",
+    "model": "voxel0075",
+    "precision": "fp32",
+    "matrix_cell_id": "A2-mini"
+  },
+  "checkpoint_sha256": "147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182",
+  "git_commit": "5069851054b1d4e378aa3b540f73e95f15635c68",
+  "git_dirty": true,
+  "split": {
+    "version": "v1.0-mini",
+    "eval_set": "mini_val",
+    "caveat": "mini_val is 2 scenes (scene-0103, scene-0916), commonly ~81 keyframe samples; mini numbers are noisy and are not zoo-comparable."
+  },
+  "dataroot": "/workspace/cmpe249/eval_data/nuscenes",
+  "result_path": "/workspace/cmpe249/perception/results/voxel0075_fp32_mini/A2-mini_voxel0075_fp32_v1.0-mini_mini_val.json",
+  "result_sha256": "795298d3396257f420983ae40c479ec79a78d3ff0c6dc6bec7ec9fa43c1150cb",
+  "output_dir": "/workspace/cmpe249/eval_work/experiments/runs/A2-mini",
+  "timestamp": {
+    "utc": "2026-11-12T23:14:03.684046+00:00",
+    "america_los_angeles": "2026-11-12T15:14:03.684046-08:00",
+    "timezone_label": "America/Los_Angeles"
+  },
+  "machine": {
+    "hostname": "grok-bot-vm-532871163",
+    "platform": "Linux-6.12.113+-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "cpu": "x86_64",
+    "gpu_name": null,
+    "gpu_mem_total_mib": null
+  },
+  "notes": "Official DetectionEval of Cap's clean mini_val dump from perception commit 7cce4d79d04dd918be755748c3186571b5db2901, git_dirty=false. Split is nuScenes v1.0-mini, mini_val (2 scenes, 81 samples), NOT comparable to zoo val numbers. Dataroot /workspace/cmpe249/eval_data/nuscenes (official v1.0-mini metadata+maps). Config detection_cvpr_2019. Voxel 0.075 FP32 (A2-mini). Checkpoint SHA256 147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182 is a community re-upload, not the official OpenPCDet zoo Google Drive file (README file id 1XOHAWm1MPkCKr1gqmc3TWi5AYZgPsgxU). Not verified against the official zoo hash (OpenPCDet does not publish a SHA256).",
+  "hostname_user": "box",
+  "perception_inference_provenance": {
+    "inference_git_commit": "7cce4d79d04dd918be755748c3186571b5db2901",
+    "inference_git_dirty": false,
+    "dump_score_threshold": 0.05,
+    "head_score_threshold_override": {
+      "original": 0.1,
+      "set_to": 0.05
+    },
+    "checkpoint_sha256": "147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182",
+    "dump_timestamp_america_los_angeles": "2026-11-12 15:10:05 America/Los_Angeles",
+    "dump_machine": "MSI / NVIDIA GeForce RTX 2070",
+    "checkpoint_note": "community re-upload checkpoint, SHA256 147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182, not verified against official zoo",
+    "official_zoo_url": "https://drive.google.com/file/d/1XOHAWm1MPkCKr1gqmc3TWi5AYZgPsgxU/view?usp=sharing",
+    "official_zoo_url_status": "HTTP 404 independently confirmed 2026-11-12 (America/Los_Angeles). OpenPCDet README and third_party/OpenPCDet publish no SHA256. Local box file /workspace/cmpe249/checkpoints/cbgs_voxel0075_res3d_centerpoint.pth hashes to the same 147486b6\u2026 community re-upload."
+  },
+  "compared_to_cap_eval": {
+    "match": "exact",
+    "note": "mAP, NDS, five TP errors, and all 10 per-class APs are bit-identical to Cap's eval_mini_val metrics_summary.json and summary.json."
+  }
+}
