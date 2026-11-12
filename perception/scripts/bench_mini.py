@@ -125,18 +125,12 @@ def main(argv=None):
     load_model_s = time.perf_counter() - t0
     mem_after_load = torch.cuda.memory_allocated()
 
-    use_amp = a.precision == "fp16"
 
     def run_one(points):
         torch.cuda.synchronize(); t1 = time.perf_counter()
         batch = det._prepare_batch(points)
         torch.cuda.synchronize(); t2 = time.perf_counter()
-        with torch.no_grad():
-            if use_amp:
-                with torch.autocast("cuda", dtype=torch.float16):
-                    pred_dicts, _ = det._net.forward(batch)
-            else:
-                pred_dicts, _ = det._net.forward(batch)
+        pred_dicts = det._forward(batch)  # same code path as predict()
         torch.cuda.synchronize(); t3 = time.perf_counter()
         pd = pred_dicts[0]
         boxes = pd["pred_boxes"].float().cpu().numpy()

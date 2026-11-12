@@ -256,6 +256,27 @@ class CenterPointDetector:
         self._net.load_params_from_file(filename=str(ckpt_path), logger=logger, to_cpu=True)
         self._net.to(self.device)
         self._net.eval()
+        if precision == "fp16":
+            self._install_fp16_head_hooks()
+
+    def _install_fp16_head_hooks(self) -> None:
+        """Cast every CenterHead SeparateHead output back to fp32.
+
+        Under CUDA autocast the conv heads emit fp16 maps. CenterHead then
+        decodes boxes (sigmoid, topk, exp on dims, atan2 on rot) and runs
+        OpenPCDet's custom ``nms_gpu`` / iou3d CUDA kernels, which read
+        ``float*``. Casting at the head boundary keeps all of the decode and
+        NMS in fp32, so fp16 changes only the network's matmul/conv math.
+        """
+        head = getattr(self._net, "dense_head", None)
+        heads = getattr(head, "heads_list", None)
+        if heads is None:
+            raise RuntimeError("fp16 path expects a CenterHead with heads_list")
+
+        def _to_fp32(_module, _inputs, output):
+            return {k: v.float() for k, v in output.items()}
+
+        self._fp16_hooks = [h.register_forward_hook(_to_fp32) for h in heads]
 
     def _prepare_batch(self, points: np.ndarray) -> dict:
         points = np.asarray(points, dtype=np.float32)
@@ -272,6 +293,26 @@ class CenterPointDetector:
         )
         batch = self._dataset.collate_batch([data_dict])
         return _load_data_to_device(batch, self.device)
+
+    def _forward(self, batch: dict) -> list[dict]:
+        """Network forward + OpenPCDet post-processing on a prepared batch.
+
+        fp32: plain forward. fp16: the whole ``net.forward`` runs under
+        ``torch.autocast('cuda', dtype=torch.float16)``. Autocast runs
+        conv/linear/matmul in fp16 and keeps its fp32-list ops (e.g.
+        reductions, softmax, norms' statistics) in fp32; weights stay fp32.
+        Head outputs are cast to fp32 by ``_install_fp16_head_hooks`` so box
+        decode and the custom NMS CUDA kernels see fp32. Point voxelization
+        (preprocessing) is numpy/CPU and unaffected.
+        """
+        torch = self._torch
+        with torch.no_grad():
+            if self.precision == "fp16":
+                with torch.autocast("cuda", dtype=torch.float16):
+                    pred_dicts, _ = self._net.forward(batch)
+            else:
+                pred_dicts, _ = self._net.forward(batch)
+        return pred_dicts
 
     def predict(self, points: np.ndarray) -> dict[str, Any]:
         """Run CenterPoint on one already-aggregated LiDAR frame.
@@ -296,17 +337,7 @@ class CenterPointDetector:
             label_names: the 10 nuScenes class names in frozen order.
         """
         batch = self._prepare_batch(points)
-        torch = self._torch
-        use_amp = self.precision == "fp16"
-        with torch.no_grad():
-            if use_amp:
-                autocast = torch.cuda.amp.autocast
-                with autocast(dtype=torch.float16):
-                    pred_dicts, _ = self._net.forward(batch)
-            else:
-                pred_dicts, _ = self._net.forward(batch)
-
-        pred = pred_dicts[0]
+        pred = self._forward(batch)[0]
         boxes = pred["pred_boxes"].detach().float().cpu().numpy().astype(np.float32)
         scores = pred["pred_scores"].detach().float().cpu().numpy().astype(np.float32)
         labels_1based = pred["pred_labels"].detach().cpu().numpy().astype(np.int32)
