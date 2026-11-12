@@ -21,7 +21,8 @@ class LidarFrame:
     path: Path
     # nuScenes timestamp, microseconds since the Unix epoch
     timestamp_us: int
-    token: str
+    sample_data_token: str
+    sample_token: str
     is_key_frame: bool
 
 
@@ -107,6 +108,7 @@ def _record_to_frame(data_root: Path, rec: dict) -> LidarFrame:
     return LidarFrame(
         path=data_root / rec["filename"],
         timestamp_us=int(rec["timestamp"]),
-        token=str(rec.get("token", "")),
+        sample_data_token=str(rec.get("token", "")),
+        sample_token=str(rec.get("sample_token", "")),
         is_key_frame=bool(rec.get("is_key_frame", False)),
     )

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-from builtin_interfaces.msg import Time
 from geometry_msgs.msg import Point, Pose, Quaternion, Vector3
 from std_msgs.msg import ColorRGBA, Header
 from visualization_msgs.msg import Marker, MarkerArray
@@ -127,22 +126,49 @@ def markers_msg(
 
 
 def metrics_msg(
+    *,
     header: Header,
-    published_at: Time,
+    t_receive_ns: int,
+    t_preprocess_start_ns: int,
+    t_preprocess_end_ns: int,
+    t_inference_start_ns: int,
+    t_inference_end_ns: int,
+    t_postprocess_start_ns: int,
+    t_postprocess_end_ns: int,
+    t_publish_ns: int,
     preprocess_ms: float,
     inference_ms: float,
     postprocess_ms: float,
-    end_to_end_ms: float,
+    e2e_ms: float,
+    sensor_to_publish_ms: float,
+    input_seq: int,
+    input_seq_valid: bool,
+    dropped_frames: int,
+    n_points: int,
+    n_detections: int,
     model: str,
     precision: str,
 ) -> PerceptionMetrics:
     msg = PerceptionMetrics()
     msg.header = header
-    msg.published_at = published_at
+    msg.t_receive_ns = int(t_receive_ns)
+    msg.t_preprocess_start_ns = int(t_preprocess_start_ns)
+    msg.t_preprocess_end_ns = int(t_preprocess_end_ns)
+    msg.t_inference_start_ns = int(t_inference_start_ns)
+    msg.t_inference_end_ns = int(t_inference_end_ns)
+    msg.t_postprocess_start_ns = int(t_postprocess_start_ns)
+    msg.t_postprocess_end_ns = int(t_postprocess_end_ns)
+    msg.t_publish_ns = int(t_publish_ns)
     msg.preprocess_ms = float(preprocess_ms)
     msg.inference_ms = float(inference_ms)
     msg.postprocess_ms = float(postprocess_ms)
-    msg.end_to_end_ms = float(end_to_end_ms)
+    msg.e2e_ms = float(e2e_ms)
+    msg.sensor_to_publish_ms = float(sensor_to_publish_ms)
+    msg.input_seq = int(input_seq)
+    msg.input_seq_valid = bool(input_seq_valid)
+    msg.dropped_frames = int(dropped_frames)
+    msg.n_points = int(n_points)
+    msg.n_detections = int(n_detections)
     msg.model = model
     msg.precision = precision
     return msg

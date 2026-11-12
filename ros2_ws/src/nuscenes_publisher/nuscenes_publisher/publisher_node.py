@@ -14,12 +14,14 @@ from sensor_msgs.msg import PointCloud2, PointField
 from std_msgs.msg import Header
 from tf2_ros import StaticTransformBroadcaster
 
+from cmpe249_msgs.msg import LidarFrameInfo
 from nuscenes_publisher.catalog import LidarFrame, list_lidar_top_frames
 from nuscenes_publisher.pointcloud import (
     load_nuscenes_bin,
     make_synthetic_cloud,
     pack_points,
 )
+from nuscenes_publisher.tokens import TokenLog, token_record, tokens_path
 
 # Matches the detector subscription. Depth 1 so a slow subscriber drops
 # stale clouds rather than queuing them (see TOPIC_CONTRACT.md §5).
@@ -28,6 +30,15 @@ LIDAR_QOS = QoSProfile(
     durability=DurabilityPolicy.VOLATILE,
     history=HistoryPolicy.KEEP_LAST,
     depth=1,
+)
+
+# /lidar/frame_info is reliable so the detector can cache seq even when a
+# depth-1 cloud is dropped. See TOPIC_CONTRACT.md.
+FRAME_INFO_QOS = QoSProfile(
+    reliability=ReliabilityPolicy.RELIABLE,
+    durability=DurabilityPolicy.VOLATILE,
+    history=HistoryPolicy.KEEP_LAST,
+    depth=10,
 )
 
 
@@ -45,6 +56,8 @@ class NuScenesPublisher(Node):
         self.declare_parameter("tf_parent_frame", "map")
         self.declare_parameter("allow_synthetic", True)
         self.declare_parameter("channel", "LIDAR_TOP")
+        self.declare_parameter("run_id", "")
+        self.declare_parameter("tokens_output_dir", "logs")
 
         self._frame_id = self.get_parameter("frame_id").get_parameter_value().string_value
         self._stamp_mode = self.get_parameter("stamp_mode").get_parameter_value().string_value
@@ -58,12 +71,18 @@ class NuScenesPublisher(Node):
         self._frames: list[LidarFrame] = []
         self._first_dataset_us: int | None = None
         self._first_ros_stamp = None
+        self._seq = 0
+        self._token_log: TokenLog | None = None
+        self._run_id = ""
 
         if self.get_parameter("publish_static_tf").get_parameter_value().bool_value:
             self._tf = StaticTransformBroadcaster(self)
             self._tf.sendTransform(self._static_tf())
 
         self._pub = self.create_publisher(PointCloud2, "/lidar/points", LIDAR_QOS)
+        self._info_pub = self.create_publisher(
+            LidarFrameInfo, "/lidar/frame_info", FRAME_INFO_QOS
+        )
 
         data_root = self.get_parameter("data_root").get_parameter_value().string_value
         version = self.get_parameter("version").get_parameter_value().string_value
@@ -130,6 +149,13 @@ class NuScenesPublisher(Node):
             f"Publishing /lidar/points at {rate} Hz "
             f"({mode_note}; stamp_mode={self._stamp_mode})."
         )
+        if self._stamp_mode != "publish_time":
+            self.get_logger().warning(
+                "stamp_mode is not publish_time. The metrics contract requires "
+                "header.stamp = now() at publish so tokens and "
+                "sensor_to_publish_ms stay valid."
+            )
+        self._open_token_log()
 
     def _static_tf(self) -> TransformStamped:
         msg = TransformStamped()
@@ -141,7 +167,24 @@ class NuScenesPublisher(Node):
         msg.transform.rotation.w = 1.0
         return msg
 
+    def _open_token_log(self) -> None:
+        run_id = self.get_parameter("run_id").get_parameter_value().string_value.strip()
+        if not run_id:
+            now = self.get_clock().now().to_msg()
+            run_id = f"publisher_{now.sec}_{now.nanosec}"
+        self._run_id = run_id
+        output_dir = self.get_parameter("tokens_output_dir").get_parameter_value().string_value
+        if not output_dir:
+            self.get_logger().warning("tokens_output_dir is empty; not writing a token log.")
+            return
+        path = tokens_path(output_dir, run_id)
+        self._token_log = TokenLog(path)
+        self.get_logger().info(f"Writing token map to {path}")
+
     def _on_timer(self) -> None:
+        sample_token = ""
+        sample_data_token = ""
+        is_key_frame = False
         if self._synthetic:
             points = make_synthetic_cloud(self._tick)
             dataset_us = None
@@ -164,13 +207,36 @@ class NuScenesPublisher(Node):
                 return
             dataset_us = frame.timestamp_us
             source = str(frame.path)
+            sample_token = frame.sample_token
+            sample_data_token = frame.sample_data_token
+            is_key_frame = frame.is_key_frame
 
         stamp = self._make_stamp(dataset_us)
+        seq = self._seq
+        self._seq += 1
+        info = LidarFrameInfo()
+        info.header = Header(stamp=stamp, frame_id=self._frame_id)
+        info.seq = seq
+        info.sample_token = sample_token
+        info.sample_data_token = sample_data_token
+        info.is_key_frame = is_key_frame
+        info.synthetic = self._synthetic
+        # Publish frame_info first so the detector cache is more likely ready.
+        self._info_pub.publish(info)
         msg = self._to_pointcloud2(points, stamp)
         self._pub.publish(msg)
+        if self._token_log is not None:
+            self._token_log.write(
+                token_record(
+                    run_id=self._run_id,
+                    header_stamp_sec=int(stamp.sec),
+                    header_stamp_nsec=int(stamp.nanosec),
+                    sample_token=None if self._synthetic else sample_token,
+                )
+            )
         if self._tick % 25 == 0:
             self.get_logger().info(
-                f"Published {points.shape[0]} points ({source}), tick={self._tick}."
+                f"Published {points.shape[0]} points ({source}), seq={seq}, tick={self._tick}."
             )
         self._tick += 1
 
@@ -203,6 +269,13 @@ class NuScenesPublisher(Node):
         msg.data = data
         msg.is_dense = True
         return msg
+
+
+    def destroy_node(self) -> None:
+        if self._token_log is not None:
+            self._token_log.close()
+            self._token_log = None
+        super().destroy_node()
 
 
 def main(args=None) -> None:

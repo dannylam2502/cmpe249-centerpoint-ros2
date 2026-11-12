@@ -151,25 +151,61 @@ Then one `LINE_LIST` marker per kept detection (`action = ADD`, `id = i + 1`, sa
 
 ### 3.5 `/perception/metrics` — decision
 
-The plan allowed `std_msgs/Float32` or a small custom message. A single float cannot carry a breakdown plus a stamp. A `std_msgs/Float32MultiArray` layout would work but is easy to permute silently between machines.
+Aligned with Ricku's **LOGGING_SCHEMA.md v1** (`schema_version` `"1.0"`, eval commit `01412ce`). The paper table's end-to-end number is **node-internal** `e2e_ms` on the steady clock, not wall-clock `now - stamp`.
 
-**Decision (draft):** publish `cmpe249_msgs/PerceptionMetrics`.
+**Decision:** publish `cmpe249_msgs/PerceptionMetrics`. The `metrics_logger` sidecar subscribes and writes JSONL. All `t_*_ns` fields are `time.monotonic_ns()` in the **detector process** (copied by the sidecar; do not mix with a second clock).
 
 ```
 # cmpe249_msgs/PerceptionMetrics
 std_msgs/Header header              # stamp + frame copied from the input cloud
-builtin_interfaces/Time published_at
-float32 preprocess_ms               # PointCloud2 → ndarray
-float32 inference_ms                # predict() wall time
-float32 postprocess_ms              # score filter + Detection3DArray + markers
-float32 end_to_end_ms               # (published_at - header.stamp) in milliseconds
-string model                        # "pillar" or "voxel"
-string precision                    # "fp32" or "fp16"
+uint64 t_receive_ns                 # steady: cloud received in the detector
+uint64 t_preprocess_start_ns
+uint64 t_preprocess_end_ns
+uint64 t_inference_start_ns
+uint64 t_inference_end_ns
+uint64 t_postprocess_start_ns
+uint64 t_postprocess_end_ns
+uint64 t_publish_ns                 # steady: just after Detection3DArray is published
+float32 preprocess_ms               # from the preprocess pair
+float32 inference_ms                # from the inference pair (required in the log)
+float32 postprocess_ms
+float32 e2e_ms                      # (t_publish_ns - t_receive_ns) / 1e6
+float32 sensor_to_publish_ms        # ROS system time at publish minus header.stamp, ms; NaN if invalid
+uint32 input_seq
+bool input_seq_valid                # false if /lidar/frame_info was missing for this stamp
+uint32 dropped_frames               # cumulative, inferred from input_seq gaps (baseline = first valid seq)
+uint32 n_points
+uint32 n_detections
+string model
+string precision
 ```
 
-`end_to_end_ms` is the number the profiler should treat as ROS-pipeline latency: it is exactly `now - stamp` at publish time, with `stamp` copied from the input cloud. The three breakdown fields are internal to the detector callback and do not include subscriber queueing; e2e does.
+`sensor_to_publish_ms` is optional, same-host only, and is **not** a headline table column. The sidecar writes it as JSON `null` for bag playback (`bag_playback:=true`, set automatically when `source:=bag`). On the ROS message, invalid values are IEEE NaN (zero stamp, negative delta beyond 1 ms skew, or delta > 1 hour, e.g. leftover dataset-epoch stamps). The JSONL writer converts NaN to `null`.
 
-Documented fallback only (not implemented, not the contract): if a tool cannot depend on `cmpe249_msgs`, a `std_msgs/Float32MultiArray` on the same topic name would use `data = [preprocess_ms, inference_ms, postprocess_ms, end_to_end_ms, stamp_sec, stamp_nanosec]` and lose `model` / `precision`. Do not mix the two types on the same topic.
+### 3.6 `/lidar/frame_info` and `<run_id>_tokens.jsonl` — sequence and tokens
+
+ROS 2 `std_msgs/Header` has no `seq`. The publisher therefore emits a small reliable side topic and a token-map file.
+
+**Topic** `/lidar/frame_info` (`cmpe249_msgs/LidarFrameInfo`), published immediately **before** each `/lidar/points` cloud, same `header.stamp` and `frame_id`:
+
+```
+std_msgs/Header header
+uint32 seq                  # monotonically increasing from 0; does not reset when the scene loops
+string sample_token         # nuScenes *sample* token (eval join key); empty if unknown/synthetic
+string sample_data_token    # LIDAR_TOP sample_data token; empty if unknown
+bool is_key_frame
+bool synthetic
+```
+
+The detector caches these by `(stamp.sec, stamp.nanosec)` (last 512) and fills `input_seq` / `dropped_frames`. If the cache misses, `input_seq_valid` is false, `input_seq` is ignored, and the sidecar writes `input_seq: null`.
+
+**Token map file** `<run_id>_tokens.jsonl` (publisher, separate from the profiler stream), one object per published cloud, **exactly** the v1 fields:
+
+```
+{"record_type":"token_map","run_id":"...","header_stamp_sec":...,"header_stamp_nsec":...,"sample_token":... or null}
+```
+
+The sidecar joins `sample_token` onto each frame record by **exact** equality of `(header_stamp_sec, header_stamp_nsec)` with `PerceptionMetrics.header.stamp`. No fuzzy match, no invented tokens. Synthetic clouds get `sample_token: null`.
 
 ---
 
@@ -190,11 +226,12 @@ In every mode the detector **subscribes** to the absolute topic `/lidar/points` 
 
 | Topic | Reliability | Durability | History | Depth | Notes |
 |---|---|---|---|---|---|
-| `/lidar/points` | **Best effort** | Volatile | Keep last | **1** | Not the default Sensor Data profile (that one uses depth 5). Publisher and detector both use this profile. Depth 1 means a slow detector **drops** stale clouds instead of queuing them, so `end_to_end_ms` stays honest. |
+| `/lidar/points` | **Best effort** | Volatile | Keep last | **1** | Not the default Sensor Data profile (depth 5). Depth 1 means a slow detector **drops** stale clouds instead of queuing them, so node-internal `e2e_ms` stays honest. Drops are visible as `dropped_frames`. |
+| `/lidar/frame_info` | Reliable | Volatile | Keep last | 10 | Same stamp as the paired cloud; must not drop when the depth-1 cloud is shed. |
 | `/detections` | Reliable | Volatile | Keep last | 1 | Full array per frame; only the latest matters. |
 | `/detections/velocity` | Reliable | Volatile | Keep last | 1 | Same as `/detections`. |
 | `/detections/markers` | Reliable | Volatile | Keep last | 1 | Reliable so `DELETEALL` is not dropped. |
-| `/perception/metrics` | Reliable | Volatile | Keep last | 10 | Depth 10 so a logger can be a few frames late. |
+| `/perception/metrics` | Reliable | Volatile | Keep last | 10 | Depth 10 so the sidecar can be a few frames late. |
 
 Do not pair a reliable cloud publisher with this best-effort subscriber, or the session will not connect. Bags recorded of `/lidar/points` should be played with a compatible (best-effort, volatile) QoS; Humble `ros2 bag play` offers the recorded QoS by default.
 
@@ -202,21 +239,24 @@ Do not pair a reliable cloud publisher with this best-effort subscriber, or the 
 
 ## 6. Timestamps and end-to-end latency
 
-**Detector rule (normative):** every outgoing message header (`/detections`, `/detections/velocity`, `/detections/markers`, `/perception/metrics`) copies `header.stamp` and uses `frame_id = lidar_top` from the input cloud. End-to-end latency in milliseconds is:
+**Clocks (v1, matches LOGGING_SCHEMA.md).** Stage stamps `t_*_ns` are the steady clock `time.monotonic_ns()` in the detector. UTC wall time is used only for the sidecar's `t_wall`, `started_at`, and `finished_at`. Do not subtract two wall-clock stamps and call that e2e.
+
+**Detector rule (normative):** every outgoing message header (`/detections`, `/detections/velocity`, `/detections/markers`, `/perception/metrics`) copies `header.stamp` and uses `frame_id = lidar_top` from the input cloud.
 
 ```
-end_to_end_ms = (now - cloud.header.stamp)
+e2e_ms = (t_publish_ns - t_receive_ns) / 1e6    # node-internal, steady; paper table column
+sensor_to_publish_ms = ros_system_time_at_publish - header.stamp   # optional, same-host only
 ```
 
-evaluated with the node's ROS clock at the moment the outputs are published, and stored in `PerceptionMetrics.end_to_end_ms` / `published_at`.
+`e2e_ms` must match the publish−receive span within 0.01 ms.
 
 **Publisher stamp modes** (parameter `stamp_mode` on `nuscenes_publisher`):
 
 | Mode | Behavior | Use |
 |---|---|---|
-| `publish_time` (default) | `header.stamp` is the ROS time when the cloud is published | Clean "time in the ROS pipeline" on replay. This is what `now - stamp` is meant to measure for the Nov 19 profiler. |
-| `shifted` | First played frame is stamped `now`; later frames keep the original inter-frame deltas from nuScenes | Closer to a live sensor; still valid for `now - stamp`. |
-| `dataset` | Raw nuScenes `sample_data.timestamp` (microseconds since the Unix epoch) | Bag-to-dataset alignment only. **Do not** use this for e2e latency: `now - stamp` would be years. |
+| `publish_time` (default, **required for the profiler**) | `header.stamp` is the ROS time (`now()`) when the cloud is published | Unique join key for the token map; makes `sensor_to_publish_ms` a same-host transport+compute delta. |
+| `shifted` | First played frame is stamped `now`; later frames keep the original inter-frame deltas from nuScenes | Non-default. Not the profiler path. |
+| `dataset` | Raw nuScenes `sample_data.timestamp` (Unix epoch microseconds) | Bag-to-dataset alignment only. `sensor_to_publish_ms` will be NaN / JSON null (delta of years). |
 
 This draft does not report any measured latency. Numbers only come from a run on Humble (MSI and/or HPC) after the pipeline is up.
 
@@ -233,6 +273,7 @@ This draft does not report any measured latency. Numbers only come from a run on
 | `score_threshold` | double | `0.3` | Applied in the ROS node **after** `predict()`. Boxes with `score < threshold` are dropped before publish. |
 | `perception_module` | string | `centerpoint_perception` | Import path of the perception package Cap will provide. |
 | `points_topic` | string | `/lidar/points` | Absolute input topic. |
+| `frame_info_topic` | string | `/lidar/frame_info` | Absolute side channel for `seq` / sample token. |
 | `marker_style` | string | `line_list` | `line_list` or `cube`. |
 | `marker_line_width` | double | `0.08` | Meters, `LINE_LIST` only. |
 | `fail_soft` | bool | `true` | On inference exception, log and publish empty detections / zero metrics breakdown rather than crashing the node. |
@@ -254,6 +295,8 @@ Launch also forwards `model`, `precision`, and `score_threshold` as launch argum
 | `tf_parent_frame` | string | `map` | Parent of the static TF. |
 | `allow_synthetic` | bool | `true` | If `data_root` is missing, publish a clearly labeled synthetic cloud so the graph can be brought up without the dataset. |
 | `channel` | string | `LIDAR_TOP` | Filename filter when reading `sample_data.json`. |
+| `run_id` | string | auto | Shared with the sidecar when launched together. Used in `<run_id>_tokens.jsonl`. |
+| `tokens_output_dir` | string | `logs` | Directory for the token map. Empty disables the file. |
 
 **Keyframe vs sweep playback (normative choice, please read).** nuScenes LIDAR_TOP is captured at **20 Hz**. Annotated 3D boxes exist only on **keyframes at 2 Hz** (the `sample` / `samples/LIDAR_TOP` records, `is_key_frame = true`). Intermediate sweeps live under `sweeps/LIDAR_TOP` and have no sample-level boxes.
 
@@ -262,6 +305,20 @@ Launch also forwards `model`, `precision`, and `score_threshold` as launch argum
 - `rate` is the ROS publish rate, not a resampler of the sensor. You may set a slower rate (for example `rate:=1.0` with keyframes) for debugging; a rate that does not match the selected stream just plays it faster or slower. The node logs the selected mode at startup.
 
 This is **playback** policy, separate from the still-open question of whether `predict()` itself consumes one sweep or a stacked multi-sweep tensor ([§10](#10-open-items-for-cap)). Until Cap says otherwise, each published cloud is one sweep (or one keyframe, which is also a single sweep).
+
+### 7.3 `metrics_logger` sidecar
+
+Subscribes to `/perception/metrics` (or a namespaced topic), joins tokens, samples resources at about 10 Hz (`pynvml` + `psutil` when present), and writes `<run_id>.jsonl` (run record first, then `frame` / `resource`, optional `summary` last) plus a bundled `<run_id>.json` on shutdown. Schema version is `"1.0"`.
+
+Memory fields use `_mib` (1024² bytes). There are no `_mb` fields. `gpu_mem_baseline_mib` is **run metadata**, sampled idle before the first frame, not a per-sample field. On WSL, `gpu_mem_mib` is device-wide; the table uses peak − baseline.
+
+`cpu_process_percent` is the detector PID via `psutil`, percent of **one core** (can exceed 100). `cpu_system_percent` is system-wide 0–100. Unavailable sensors are JSON `null`, never a placeholder 0. The first CPU sample after process attach is also `null` (psutil's first reading is meaningless).
+
+`machine.resource_scope` is `wsl_vm` / `native_linux` / `other`. Whenever the MSI / `wsl_vm` is in use, `resource_scope_note` is: "On the MSI, CPU and host RAM figures describe the WSL VM, not Windows."
+
+First `warmup_frames` (default 10) frame records have `warmup: true` and are logged, then excluded from the summary. `dropped_frames` is required on the run record and the summary (null only if never counted).
+
+See Ricku's `LOGGING_SCHEMA.md` v1 for the full field list.
 
 ---
 
@@ -356,4 +413,4 @@ Please confirm or correct these in the Nov 14 review. Nothing below has been mea
 
 ## 11. `cmpe249_msgs` definitions (source of truth in-tree)
 
-See `src/cmpe249_msgs/msg/ObjectVelocityArray.msg` and `src/cmpe249_msgs/msg/PerceptionMetrics.msg`. They are reproduced in §3.3 and §3.5.
+See `src/cmpe249_msgs/msg/` (`PerceptionMetrics.msg`, `LidarFrameInfo.msg`, `ObjectVelocityArray.msg`). They are reproduced in §3.3, §3.5, and §3.6.

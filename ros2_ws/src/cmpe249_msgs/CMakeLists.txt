@@ -11,6 +11,7 @@ find_package(rosidl_default_generators REQUIRED)
 find_package(std_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/LidarFrameInfo.msg"
   "msg/ObjectVelocityArray.msg"
   "msg/PerceptionMetrics.msg"
   DEPENDENCIES builtin_interfaces std_msgs

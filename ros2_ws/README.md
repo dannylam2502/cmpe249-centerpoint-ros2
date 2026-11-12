@@ -14,10 +14,11 @@ The topic contract lives in [`TOPIC_CONTRACT.md`](TOPIC_CONTRACT.md). Read that 
 ros2_ws/
   TOPIC_CONTRACT.md
   src/
-    cmpe249_msgs/          # ObjectVelocityArray, PerceptionMetrics
+    cmpe249_msgs/          # PerceptionMetrics, LidarFrameInfo, ObjectVelocityArray
     cmpe249_bringup/       # centerpoint.launch.py + RViz config
-    nuscenes_publisher/    # nuScenes-mini LIDAR_TOP → /lidar/points + static TF
+    nuscenes_publisher/    # LIDAR_TOP → /lidar/points + /lidar/frame_info + tokens JSONL
     centerpoint_ros/       # detector node (stub or perception.predict)
+    metrics_logger/        # sidecar: /perception/metrics + 10 Hz resources → v1 JSONL
 ```
 
 ## Prerequisites (on the MSI, WSL2 Ubuntu 22.04)
@@ -27,10 +28,10 @@ Humble is being installed on the MSI. Build and run there, not on the shared box
 ```bash
 # If Humble desktop is not already present:
 # sudo apt update
-# sudo apt install -y ros-humble-desktop ros-humble-vision-msgs python3-colcon-common-extensions python3-numpy
+# sudo apt install -y ros-humble-desktop ros-humble-vision-msgs python3-colcon-common-extensions python3-numpy python3-psutil
 
-# Optional, only if you want the devkit-based reader instead of sample_data.json
-pip install nuscenes-devkit
+# Optional: devkit reader, and GPU sampling in the sidecar
+# pip install nuscenes-devkit pynvml
 ```
 
 Source Humble in every terminal:
@@ -75,6 +76,14 @@ Useful launch arguments:
 | `keyframes_only` | `true` | `true`: 2 Hz annotated keyframes (default, for eval / marker alignment). `false`: all 20 Hz LIDAR_TOP sweeps |
 | `rviz` | `true` | start RViz with `rviz/centerpoint.rviz` |
 | `allow_synthetic` | `true` | allow a synthetic cloud when mini is absent |
+| `metrics_logger` | `true` | start the JSONL sidecar |
+| `run_id` | auto | shared id for tokens and profiler logs |
+| `output_dir` | `logs` | log directory |
+| `warmup_frames` | `10` | first N frames flagged warmup |
+| `sample_hz` | `10.0` | resource sample rate |
+| `machine_id` | hostname | e.g. `msi-gp65` |
+| `resource_scope` | auto | `wsl_vm` on the MSI |
+| `eval_model` | (model) | `pillar` / `voxel0075` / `voxel01` for the run record |
 
 All 20 Hz LIDAR_TOP sweeps instead of keyframes (no sample-level boxes on non-keyframes):
 
@@ -111,6 +120,31 @@ Standalone nodes (after `source install/setup.bash`):
 ros2 run nuscenes_publisher nuscenes_publisher --ros-args -p data_root:=/path/to/nuscenes-mini
 ros2 run centerpoint_ros centerpoint_node --ros-args -p model:=pillar -p precision:=fp32
 ```
+
+Profiler logs follow Ricku's `LOGGING_SCHEMA.md` v1 (`schema_version` `"1.0"`). The launch file starts `metrics_logger` by default and shares a `run_id` with the publisher.
+
+```bash
+ros2 launch cmpe249_bringup centerpoint.launch.py \
+  data_root:=/path/to/nuscenes-mini \
+  run_id:=msi_pillar_fp32_demo \
+  machine_id:=msi-gp65 \
+  resource_scope:=wsl_vm \
+  eval_model:=pillar \
+  warmup_frames:=10 \
+  sample_hz:=10.0
+```
+
+Outputs under `output_dir` (default `logs/`):
+
+- `<run_id>.jsonl` — run record first, then `frame` and `resource` lines, `summary` last
+- `<run_id>.json` — bundled document written on shutdown (same schema)
+- `<run_id>_tokens.jsonl` — `{record_type: token_map, run_id, header_stamp_sec, header_stamp_nsec, sample_token}` joined on exact `(sec, nsec)`
+
+On the MSI, set `resource_scope:=wsl_vm`. CPU and host RAM figures describe the **WSL VM, not Windows**. `gpu_mem_mib` from NVML is device-wide; the table uses peak minus `gpu_mem_baseline_mib` (idle sample in run metadata). Missing sensors are JSON `null`, never a placeholder 0.
+
+Bag playback (`source:=bag`) sets `bag_playback` so `sensor_to_publish_ms` is JSON `null`. Node-internal `e2e_ms` is still logged.
+
+Eval's allowed `model` values are `pillar`, `voxel0075`, and `voxel01`. The detector param remains `pillar|voxel`; pass `eval_model:=voxel0075` (or `voxel01`) when logging a voxel run.
 
 ## What the stub publishes
 

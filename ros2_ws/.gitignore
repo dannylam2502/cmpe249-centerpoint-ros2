@@ -26,3 +26,6 @@ __pycache__/
 data/
 datasets/
 checkpoints/
+
+# Profiler / token logs (local runs)
+logs/

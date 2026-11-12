@@ -24,3 +24,12 @@ METRICS_QOS = QoSProfile(
     history=HistoryPolicy.KEEP_LAST,
     depth=10,
 )
+
+# /lidar/frame_info travels with each cloud but must not be dropped when the
+# depth-1 point subscription sheds a frame. Reliable, keep last 10.
+FRAME_INFO_QOS = QoSProfile(
+    reliability=ReliabilityPolicy.RELIABLE,
+    durability=DurabilityPolicy.VOLATILE,
+    history=HistoryPolicy.KEEP_LAST,
+    depth=10,
+)

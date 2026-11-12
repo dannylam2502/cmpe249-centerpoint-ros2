@@ -9,6 +9,7 @@
 
   <depend>centerpoint_ros</depend>
   <depend>cmpe249_msgs</depend>
+  <depend>metrics_logger</depend>
   <depend>nuscenes_publisher</depend>
   <depend>rclpy</depend>
   <depend>rviz2</depend>
