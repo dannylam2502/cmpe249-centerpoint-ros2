@@ -316,7 +316,15 @@ Memory fields use `_mib` (1024² bytes). There are no `_mb` fields. `gpu_mem_bas
 
 `machine.resource_scope` is `wsl_vm` / `native_linux` / `other`. Whenever the MSI / `wsl_vm` is in use, `resource_scope_note` is: "On the MSI, CPU and host RAM figures describe the WSL VM, not Windows."
 
-First `warmup_frames` (default 10) frame records have `warmup: true` and are logged, then excluded from the summary. `dropped_frames` is required on the run record and the summary (null only if never counted).
+Run-metadata `model` is the specific variant `pillar` / `voxel0075` / `voxel01` from launch `eval_model`, not the ROS detector param. The ROS param stays `pillar|voxel` and is recorded as `ros_model_param`. The sidecar **refuses to start** if a voxel run is missing `eval_model` or if `eval_model` is the bare string `voxel`.
+
+First `warmup_frames` (default 10) frame records have `warmup: true` and are logged, then excluded from the summary. Cumulative `dropped_frames` is required on the **run** record and the **summary** only (null only if never counted); it is not a per-frame field. Per-frame sequence numbers are `input_seq`.
+
+If neither psutil nor a GPU collector is available, resource `tool` is `"none"` and every resource metric in that sample is JSON `null`.
+
+With `model:=both`, loggers use `{launch_run_id}_pillar` / `{launch_run_id}_voxel` and share one token map whose `run_id` is the launch id (equal to, or a prefix of, the frame `run_id` at an `_` boundary). Join remains exact `(header_stamp_sec, header_stamp_nsec)`.
+
+`t_receive_ns` is the detector's steady-clock time when the cloud is received, not when the sidecar later receives the metrics message.
 
 See Ricku's `LOGGING_SCHEMA.md` v1 for the full field list.
 

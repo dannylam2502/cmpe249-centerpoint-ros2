@@ -35,13 +35,25 @@ def load_token_index(path: str | Path) -> dict[tuple[int, int], dict[str, Any]]:
     return index
 
 
+def token_map_run_id_matches(token_map_run_id: str | None, frame_run_id: str | None) -> bool:
+    """True if token-map run_id equals frame run_id or is a prefix at an '_' boundary."""
+    if not token_map_run_id or not frame_run_id:
+        return False
+    if token_map_run_id == frame_run_id:
+        return True
+    return frame_run_id.startswith(token_map_run_id + "_")
+
+
 def lookup_sample_token(
     index: dict[tuple[int, int], dict[str, Any]],
     header_stamp_sec: int,
     header_stamp_nsec: int,
+    frame_run_id: str | None = None,
 ) -> str | None:
     rec = index.get((int(header_stamp_sec), int(header_stamp_nsec)))
     if rec is None:
+        return None
+    if frame_run_id is not None and not token_map_run_id_matches(rec.get("run_id"), frame_run_id):
         return None
     token = rec.get("sample_token")
     if token is None or token == "":

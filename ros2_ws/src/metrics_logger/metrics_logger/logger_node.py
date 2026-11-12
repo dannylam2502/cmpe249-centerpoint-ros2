@@ -13,6 +13,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from cmpe249_msgs.msg import PerceptionMetrics
 from metrics_logger.gitinfo import read_git
 from metrics_logger.resources import ResourceSampler, WSL_SCOPE_NOTE, find_detector_pid
+from metrics_logger.models import resolve_run_model
 from metrics_logger.tokens import load_token_index, lookup_sample_token
 from metrics_logger.writer import (
     CLOCK,
@@ -52,6 +53,8 @@ class MetricsLogger(Node):
         self.declare_parameter("machine_id", "")
         self.declare_parameter("resource_scope", "")
         self.declare_parameter("model", "")
+        self.declare_parameter("eval_model", "")
+        self.declare_parameter("ros_model_param", "")
         self.declare_parameter("precision", "")
         self.declare_parameter("ros_rate_hz", float("nan"))
         self.declare_parameter("score_threshold", float("nan"))
@@ -111,9 +114,16 @@ class MetricsLogger(Node):
         git_dir = self.get_parameter("git_dir").get_parameter_value().string_value.strip()
         git_commit, git_dirty = read_git(git_dir or Path.cwd())
 
-        model = self.get_parameter("model").get_parameter_value().string_value.strip()
+        eval_model = self.get_parameter("eval_model").get_parameter_value().string_value.strip()
+        if not eval_model:
+            eval_model = self.get_parameter("model").get_parameter_value().string_value.strip()
+        ros_model_param = (
+            self.get_parameter("ros_model_param").get_parameter_value().string_value.strip()
+        )
+        model, ros_model_param = resolve_run_model(eval_model, ros_model_param)
         precision = self.get_parameter("precision").get_parameter_value().string_value.strip()
         self._model_param = model
+        self._ros_model_param = ros_model_param
         self._precision_param = precision
         ros_rate = self.get_parameter("ros_rate_hz").get_parameter_value().double_value
         score = self.get_parameter("score_threshold").get_parameter_value().double_value
@@ -125,7 +135,8 @@ class MetricsLogger(Node):
             "schema_version": SCHEMA_VERSION,
             "record_type": "run",
             "run_id": run_id,
-            "model": model or "pillar",
+            "model": model,
+            "ros_model_param": ros_model_param,
             "precision": precision or "fp32",
             "machine": machine,
             "git_commit": git_commit,
@@ -185,10 +196,14 @@ class MetricsLogger(Node):
 
         header_sec = int(msg.header.stamp.sec)
         header_nsec = int(msg.header.stamp.nanosec)
-        sample_token = lookup_sample_token(self._token_index, header_sec, header_nsec)
+        sample_token = lookup_sample_token(
+            self._token_index, header_sec, header_nsec, frame_run_id=self._run_id
+        )
         if sample_token is None and self._tokens_path.is_file():
             self._token_index = load_token_index(self._tokens_path)
-            sample_token = lookup_sample_token(self._token_index, header_sec, header_nsec)
+            sample_token = lookup_sample_token(
+                self._token_index, header_sec, header_nsec, frame_run_id=self._run_id
+            )
 
         input_seq = int(msg.input_seq) if msg.input_seq_valid else None
         if msg.input_seq_valid:

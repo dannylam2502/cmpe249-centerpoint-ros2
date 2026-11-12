@@ -21,7 +21,12 @@ from centerpoint_ros.timing import (  # noqa: E402
     sensor_to_publish_ms,
     update_dropped_frames,
 )
-from metrics_logger.tokens import load_token_index, lookup_sample_token  # noqa: E402
+from metrics_logger.models import EvalModelError, resolve_run_model  # noqa: E402
+from metrics_logger.tokens import (  # noqa: E402
+    load_token_index,
+    lookup_sample_token,
+    token_map_run_id_matches,
+)
 from metrics_logger.writer import (  # noqa: E402
     CLOCK,
     SCHEMA_VERSION,
@@ -41,6 +46,7 @@ def _run_meta(run_id: str, notes: str) -> dict:
         "record_type": "run",
         "run_id": run_id,
         "model": "pillar",
+        "ros_model_param": "pillar",
         "precision": "fp32",
         "machine": {
             "id": "synthetic-test-host",
@@ -148,6 +154,17 @@ def test_token_map_and_join(tmp: Path):
         raise AssertionError("null token must stay null")
     if lookup_sample_token(index, 12, 35) is not None:
         raise AssertionError("must not fuzzy-match neighboring nsec")
+    # Shared token map: launch run_id is a prefix of the frame run_id at '_'.
+    if not token_map_run_id_matches(run_id, run_id):
+        raise AssertionError("equal run_ids must match")
+    if not token_map_run_id_matches(run_id, run_id + "_pillar"):
+        raise AssertionError("prefix at '_' boundary must match")
+    if token_map_run_id_matches(run_id, run_id + "def"):
+        raise AssertionError("prefix without '_' boundary must not match")
+    if lookup_sample_token(index, 12, 34, frame_run_id=run_id + "_voxel") != "tok_abc":
+        raise AssertionError("stamp join must succeed when token run_id prefixes the frame run_id")
+    if lookup_sample_token(index, 12, 34, frame_run_id="other_run") is not None:
+        raise AssertionError("must not join a token map from an unrelated run_id")
 
 
 def test_jsonl_writer_synthetic(tmp: Path):
@@ -270,6 +287,9 @@ def test_jsonl_writer_synthetic(tmp: Path):
         raise AssertionError("non-bag frame should keep the value")
     if frames[1]["header_stamp_sec"] != 12 or frames[1]["header_stamp_nsec"] != 99:
         raise AssertionError("header_stamp fields")
+    for fr in frames:
+        if "dropped_frames" in fr:
+            raise AssertionError("dropped_frames must not appear on frame records")
     # e2e invariant
     expected = (frames[1]["t_publish_ns"] - frames[1]["t_receive_ns"]) / 1e6
     if abs(expected - frames[1]["e2e_ms"]) > 0.01:
@@ -304,30 +324,153 @@ def test_jsonl_writer_synthetic(tmp: Path):
     return bundled
 
 
+def test_resolve_run_model():
+    model, ros = resolve_run_model("", "pillar")
+    if model != "pillar" or ros != "pillar":
+        raise AssertionError(f"pillar default {model} {ros}")
+    model, ros = resolve_run_model("voxel0075", "voxel")
+    if model != "voxel0075" or ros != "voxel":
+        raise AssertionError(f"voxel0075 {model} {ros}")
+    try:
+        resolve_run_model("voxel", "voxel")
+    except EvalModelError as exc:
+        if "bare ROS param" not in str(exc) or "voxel0075" not in str(exc):
+            raise AssertionError(f"bare voxel message unclear: {exc}")
+    else:
+        raise AssertionError("bare eval_model='voxel' must raise")
+    try:
+        resolve_run_model("", "voxel")
+        resolve_run_model(None, "voxel")
+    except EvalModelError as exc:
+        if "required for a voxel run" not in str(exc):
+            raise AssertionError(f"missing eval_model message unclear: {exc}")
+    else:
+        raise AssertionError("missing eval_model on a voxel run must raise")
+    try:
+        resolve_run_model("voxel0075", "pillar")
+    except EvalModelError:
+        pass
+    else:
+        raise AssertionError("inconsistent pillar/voxel0075 must raise")
+
+
+def test_tool_none_forces_null():
+    rec = resource_record(
+        run_id="synthetic_writer_test",
+        t_wall="2026-11-12T20:00:01.000Z",
+        t_mono_ns=1,
+        cpu_process_percent=99.0,
+        cpu_system_percent=10.0,
+        host_ram_process_mib=1.0,
+        host_ram_system_used_mib=2.0,
+        gpu_util_percent=3.0,
+        gpu_mem_mib=4.0,
+        tool="none",
+        gpu_index=0,
+        gpu_temp_c=70.0,
+        gpu_clock_mhz=1500.0,
+    )
+    metrics = (
+        "cpu_process_percent",
+        "cpu_system_percent",
+        "gpu_util_percent",
+        "gpu_mem_mib",
+        "host_ram_process_mib",
+        "host_ram_system_used_mib",
+        "gpu_temp_c",
+        "gpu_clock_mhz",
+        "gpu_index",
+    )
+    leftover = [k for k in metrics if rec.get(k) is not None]
+    if leftover:
+        raise AssertionError(f"tool=none must null every resource metric, leftover={leftover}")
+
+
 def test_ricku_validator(bundled: dict, token_dir: Path):
     if not EVAL_SCHEMAS.is_dir():
         print("Ricku validator not on this box; skipped.")
         return
     sys.path.insert(0, str(EVAL_SCHEMAS.parent))
+    import subprocess
     from experiments.schemas import (  # type: ignore
+        token_map_joins_frame,
         validate_profiler_run,
+        validate_run_model,
         validate_token_map_record,
+        _validate_resource_record,
     )
+
+    head = subprocess.check_output(
+        ["git", "-C", str(EVAL_SCHEMAS.parent), "rev-parse", "HEAD"],
+        text=True,
+    ).strip()
+    if not head.startswith("8c20a2e"):
+        raise AssertionError(f"expected eval_work HEAD 8c20a2e, got {head}")
 
     errors = validate_profiler_run(bundled, allow_empty=False)
     if errors:
         raise AssertionError("validate_profiler_run failed:\n" + "\n".join(errors))
+    bare = validate_run_model("voxel", "voxel")
+    if not bare:
+        raise AssertionError("validate_run_model must reject bare voxel")
+    ok = validate_run_model("voxel0075", "voxel")
+    if ok:
+        raise AssertionError(f"voxel0075+voxel should be clean, got {ok}")
     token_file = token_dir / "synthetic_token_test_tokens.jsonl"
-    for line in token_file.read_text(encoding="utf-8").splitlines():
-        terr = validate_token_map_record(json.loads(line))
+    token_recs = [json.loads(line) for line in token_file.read_text(encoding="utf-8").splitlines()]
+    for rec in token_recs:
+        terr = validate_token_map_record(rec)
         if terr:
             raise AssertionError("validate_token_map_record failed:\n" + "\n".join(terr))
+    frame = {
+        "run_id": "synthetic_token_test_pillar",
+        "header_stamp_sec": 12,
+        "header_stamp_nsec": 34,
+    }
+    if not token_map_joins_frame(token_recs[0], frame):
+        raise AssertionError("token_map_joins_frame should accept launch-id prefix")
+    if token_map_joins_frame(token_recs[0], {**frame, "run_id": "synthetic_token_testdef"}):
+        raise AssertionError("token_map_joins_frame must require an '_' boundary")
+    none_errs = _validate_resource_record(0, {
+        "record_type": "resource",
+        "run_id": "synthetic_writer_test",
+        "t_wall": "2026-11-12T20:00:01.000Z",
+        "t_mono_ns": 1,
+        "tool": "none",
+        "cpu_process_percent": None,
+        "cpu_system_percent": None,
+        "gpu_util_percent": None,
+        "gpu_mem_mib": None,
+        "host_ram_process_mib": None,
+        "host_ram_system_used_mib": None,
+        "gpu_temp_c": None,
+        "gpu_clock_mhz": None,
+    })
+    if none_errs:
+        raise AssertionError("tool=none all-null sample should pass: " + "; ".join(none_errs))
+    bad_none = _validate_resource_record(0, {
+        "record_type": "resource",
+        "run_id": "synthetic_writer_test",
+        "t_wall": "2026-11-12T20:00:01.000Z",
+        "t_mono_ns": 1,
+        "tool": "none",
+        "cpu_process_percent": 1.0,
+        "cpu_system_percent": None,
+        "gpu_util_percent": None,
+        "gpu_mem_mib": None,
+        "host_ram_process_mib": None,
+        "host_ram_system_used_mib": None,
+    })
+    if not bad_none:
+        raise AssertionError("tool=none with a non-null metric must fail the 8c20a2e validator")
 
 
 def main() -> int:
     tmp = Path("/tmp/cmpe249_metrics_jsonl_tests")
     tmp.mkdir(parents=True, exist_ok=True)
     test_timing_helpers()
+    test_resolve_run_model()
+    test_tool_none_forces_null()
     test_token_map_and_join(tmp)
     bundled = test_jsonl_writer_synthetic(tmp)
     test_ricku_validator(bundled, tmp)

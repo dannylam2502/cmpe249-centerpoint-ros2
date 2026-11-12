@@ -115,6 +115,17 @@ def resource_record(
     gpu_clock_mhz: float | None = None,
 ) -> dict[str, Any]:
     # gpu_mem_baseline_mib is run metadata, not a per-sample field.
+    # When no collector ran, tool is "none" and every metric must be null.
+    if tool == "none":
+        cpu_process_percent = None
+        cpu_system_percent = None
+        gpu_util_percent = None
+        gpu_mem_mib = None
+        host_ram_process_mib = None
+        host_ram_system_used_mib = None
+        gpu_temp_c = None
+        gpu_clock_mhz = None
+        gpu_index = None
     return {
         "record_type": "resource",
         "run_id": run_id,

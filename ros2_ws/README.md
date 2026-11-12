@@ -83,7 +83,7 @@ Useful launch arguments:
 | `sample_hz` | `10.0` | resource sample rate |
 | `machine_id` | hostname | e.g. `msi-gp65` |
 | `resource_scope` | auto | `wsl_vm` on the MSI |
-| `eval_model` | (model) | `pillar` / `voxel0075` / `voxel01` for the run record |
+| `eval_model` | (pillar default) | Required for a voxel run: `voxel0075` or `voxel01`. Bare `voxel` is rejected. |
 
 All 20 Hz LIDAR_TOP sweeps instead of keyframes (no sample-level boxes on non-keyframes):
 
@@ -144,7 +144,7 @@ On the MSI, set `resource_scope:=wsl_vm`. CPU and host RAM figures describe the 
 
 Bag playback (`source:=bag`) sets `bag_playback` so `sensor_to_publish_ms` is JSON `null`. Node-internal `e2e_ms` is still logged.
 
-Eval's allowed `model` values are `pillar`, `voxel0075`, and `voxel01`. The detector param remains `pillar|voxel`; pass `eval_model:=voxel0075` (or `voxel01`) when logging a voxel run.
+The detector ROS param stays `pillar|voxel`. Run-metadata `model` must be `pillar`, `voxel0075`, or `voxel01` from `eval_model`. For a voxel run, `eval_model:=voxel0075` or `eval_model:=voxel01` is **required**; a missing or bare `voxel` eval_model makes `metrics_logger` refuse to start. `ros_model_param` records the ROS param (`pillar` or `voxel`) for consistency.
 
 ## What the stub publishes
 

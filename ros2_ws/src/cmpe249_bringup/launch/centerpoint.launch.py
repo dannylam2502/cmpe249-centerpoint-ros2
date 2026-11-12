@@ -112,8 +112,15 @@ def _launch_setup(context, *args, **kwargs):
         actions = [node] if namespace is None else [PushRosNamespace(namespace), node]
         return GroupAction(actions, condition=condition)
 
+    def eval_model_for(ros_model: str) -> str:
+        # A voxel-variant eval_model is for the voxel instance only (model:=both).
+        # Never silently fall back to the bare ROS param 'voxel'.
+        if ros_model == "pillar" and eval_model_val in {"voxel0075", "voxel01"}:
+            return "pillar"
+        return eval_model_val
+
     def logger(logger_run_id: str, metrics_topic: str, model_value: str, condition=None):
-        log_model = eval_model_val or model_value
+        ev = eval_model_for(model_value)
         return Node(
             package="metrics_logger",
             executable="metrics_logger",
@@ -128,7 +135,9 @@ def _launch_setup(context, *args, **kwargs):
                 "sample_hz": sample_hz,
                 "machine_id": machine_id,
                 "resource_scope": resource_scope,
-                "model": log_model,
+                "eval_model": ev,
+                "ros_model_param": model_value,
+                "model": ev,
                 "precision": precision,
                 "ros_rate_hz": rate,
                 "score_threshold": score_threshold,
@@ -187,7 +196,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("model", default_value="pillar",
                               description="pillar, voxel, or both (detector param)."),
         DeclareLaunchArgument("eval_model", default_value="",
-                              description="Run-metadata model for eval logs: pillar, voxel0075, or voxel01. Defaults to model."),
+                              description="Required for a voxel run: voxel0075 or voxel01. Bare 'voxel' is rejected. Optional for pillar (defaults to pillar)."),
         DeclareLaunchArgument("precision", default_value="fp32",
                               description="fp32 or fp16, forwarded to the detector and logger."),
         DeclareLaunchArgument("score_threshold", default_value="0.3",
