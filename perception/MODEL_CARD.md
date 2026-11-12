@@ -142,3 +142,22 @@ not be presented as these zoo numbers.
 - Peak VRAM go/no-go budget for one mini frame: see GO_NO_GO.md (4 GB hard
   budget, OOM or > 6 GB is a no-go). Those ceilings are team headroom on an
   8 GB card, not measurements.
+
+## FP16 (precision='fp16'), verified 2026-11-12 on the MSI 2070
+
+- The detector runs the whole `net.forward` (VFE, BEV scatter, 2D backbone,
+  CenterHead convs) under `torch.autocast('cuda', dtype=torch.float16)`.
+  Weights stay fp32; autocast casts conv/linear/matmul inputs to fp16.
+  Measured dtypes (scripts/fp16_check.py): pillar_features, spatial_features,
+  spatial_features_2d, shared_conv and the raw hm conv are all float16.
+- Stays fp32: point loading and voxelization (numpy/CPU), autocast's fp32-list
+  ops, and everything after the heads. A forward hook on every SeparateHead
+  casts head outputs to fp32, so box decode (sigmoid/topk/exp/atan2) and
+  OpenPCDet's custom nms_gpu/iou3d kernels see fp32.
+- Before the hook (commit 9d339dd and earlier) the autocast path already ran
+  and gave near-identical boxes on one frame; the hook makes fp32 decode/NMS
+  explicit rather than incidental.
+- MINI_VAL check, 10 frames, score >= 0.3: 594/594 fp32 boxes matched in fp16
+  within 0.5 m. Full mini_val DetectionEval: mAP 0.43712 vs 0.43706 (fp32),
+  NDS 0.49931 vs 0.49935. FP16 was not faster on the 2070 for Pillar
+  (forward mean 66.3 ms vs 59.0 ms preloaded).
