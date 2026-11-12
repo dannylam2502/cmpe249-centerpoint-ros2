@@ -7,7 +7,7 @@ Times, per sample (batch 1):
   forward_ms  net.forward (torch.cuda.synchronize before and after)
   post_ms     pred dict -> numpy (device->host)
   total_ms    prep + forward + post  (model latency; excludes disk load)
-  e2e_ms      load + total
+  total_with_load_ms  load + total (offline breakdown only; includes disk I/O)
 
 Example::
 
@@ -177,7 +177,7 @@ def main(argv=None):
         rows.append({"i": i, "token": tok, "n_points": int(pts.shape[0]), "n_real_sweeps": int(n_real),
                      "n_boxes": int(boxes.shape[0]), f"n_boxes_ge_{a.sanity_score}": int(keep.sum()),
                      "load_ms": load_ms, "prep_ms": prep, "forward_ms": fwd, "post_ms": post,
-                     "total_ms": prep + fwd + post, "e2e_ms": load_ms + prep + fwd + post})
+                     "total_ms": prep + fwd + post, "total_with_load_ms": load_ms + prep + fwd + post})
         if i % 10 == 0:
             print(f"[{i}/{len(tokens)}] pts={pts.shape[0]} boxes={boxes.shape[0]} "
                   f"fwd={fwd:.1f}ms total={prep+fwd+post:.1f}ms load={load_ms:.1f}ms", flush=True)
@@ -189,7 +189,7 @@ def main(argv=None):
     cd = np.asarray(car_dims) if car_dims else np.zeros((0, 3))
     summary = {
         "model": a.model, "precision": a.precision, "batch": 1, "preload": a.preload,
-        "e2e_note": "with --preload, load_ms is measured during preload, not between model calls",
+        "total_with_load_note": "offline-only breakdown: load I/O + model; with --preload, load_ms is measured during preload, not between model calls",
         "config_path": str(det.config_path), "checkpoint": str(det.ckpt),
         "checkpoint_sha256": sha256_file(det.ckpt),
         "dataset_version": a.version, "eval_set": a.eval_set, "n_samples": len(tokens),
@@ -198,7 +198,7 @@ def main(argv=None):
         "torch": torch.__version__, "torch_cuda": torch.version.cuda,
         "device": torch.cuda.get_device_name(0), "capability": list(torch.cuda.get_device_capability(0)),
         "latency_ms": {k: stats([r[k] for r in rows]) for k in
-                       ("load_ms", "prep_ms", "forward_ms", "post_ms", "total_ms", "e2e_ms")},
+                       ("load_ms", "prep_ms", "forward_ms", "post_ms", "total_ms", "total_with_load_ms")},
         "n_points": stats([r["n_points"] for r in rows]),
         "vram": {
             "weights_allocated_MiB_after_load": mem_after_load / 2**20,
