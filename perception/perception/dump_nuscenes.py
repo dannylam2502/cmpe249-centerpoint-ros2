@@ -818,12 +818,12 @@ def inference_git_commit(repo_dir: str | Path | None = None) -> str | None:
         return None
 
 
-def inference_git_dirty(repo_dir: str | Path | None = None) -> bool | None:
-    """True if tracked files differ from HEAD (so the commit hash alone is not the code that ran)."""
+def git_dirty(repo_dir: str | Path | None = None) -> bool | None:
+    """True if ``git status --porcelain`` of the perception tree is non-empty."""
     root = Path(repo_dir) if repo_dir is not None else Path(__file__).resolve().parents[1]
     try:
         out = subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
+            ["git", "status", "--porcelain"],
             cwd=root, text=True, stderr=subprocess.DEVNULL,
         )
         return bool(out.strip())

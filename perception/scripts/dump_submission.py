@@ -40,7 +40,7 @@ from perception.dump_nuscenes import (  # noqa: E402
     dump_split,
     format_check_submission_from_stub,
     inference_git_commit,
-    inference_git_dirty,
+    git_dirty,
     machine_info,
     model_slug,
     sha256_file,
@@ -71,6 +71,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--max-boxes", type=int, default=MAX_BOXES_PER_SAMPLE)
     p.add_argument("--cell", default=None, help="Experiment matrix cell id, e.g. A1-mini (required for a real dump)")
     p.add_argument("--machine", default=None, help="Hostname override for the machine block")
+    p.add_argument("--allow-dirty", action="store_true",
+                   help="Dump even if the perception tree has uncommitted changes (recorded as git_dirty: true)")
     p.add_argument("--points", type=Path, default=None,
                    help="Optional .npy used only with --format-check (default: samples/sample_frame.npy)")
     return p.parse_args(argv)
@@ -147,6 +149,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    dirty = git_dirty()
+    if dirty is not False and not args.allow_dirty:
+        print(
+            f"error: perception tree is not clean (git_dirty={dirty}); commit first "
+            "or pass --allow-dirty (recorded in the manifest)",
+            file=sys.stderr,
+        )
+        return 2
+
     try:
         from nuscenes.nuscenes import NuScenes
     except ImportError:
@@ -185,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_sha256=sha256_file(ckpt) if ckpt else None,
         openpcdet_commit=OPENPCDET_COMMIT,
         inference_git_commit=inference_git_commit(),
-        inference_git_dirty=inference_git_dirty(),
+        git_dirty=dirty,
         dump_score_threshold=args.score_thresh,
         head_score_threshold_override=dump_info["head_score_threshold_override"],
         nsweeps=args.nsweeps,
