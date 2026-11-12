@@ -15,7 +15,7 @@ from std_msgs.msg import Header
 from tf2_ros import StaticTransformBroadcaster
 
 from cmpe249_msgs.msg import LidarFrameInfo
-from nuscenes_publisher.catalog import LidarFrame, list_lidar_top_frames
+from nuscenes_publisher.catalog import LidarFrame, NuScenesCatalog
 from nuscenes_publisher.pointcloud import (
     load_nuscenes_bin,
     make_synthetic_cloud,
@@ -56,6 +56,7 @@ class NuScenesPublisher(Node):
         self.declare_parameter("tf_parent_frame", "map")
         self.declare_parameter("allow_synthetic", True)
         self.declare_parameter("channel", "LIDAR_TOP")
+        self.declare_parameter("nsweeps", 10)
         self.declare_parameter("run_id", "")
         self.declare_parameter("tokens_output_dir", "logs")
 
@@ -69,6 +70,12 @@ class NuScenesPublisher(Node):
         self._tick = 0
         self._synthetic = False
         self._frames: list[LidarFrame] = []
+        self._catalog: NuScenesCatalog | None = None
+        self._nsweeps = int(self.get_parameter("nsweeps").get_parameter_value().integer_value)
+        if self._nsweeps < 1:
+            raise ValueError(f"nsweeps must be >= 1, got {self._nsweeps}")
+        self._warned_single_sweep = False
+        self._warned_stack_fail = False
         self._first_dataset_us: int | None = None
         self._first_ros_stamp = None
         self._seq = 0
@@ -91,16 +98,22 @@ class NuScenesPublisher(Node):
 
         if data_root:
             try:
-                self._frames = list_lidar_top_frames(
-                    Path(data_root),
-                    version=version,
-                    channel=channel,
-                    keyframes_only=keyframes_only,
+                self._catalog = NuScenesCatalog(
+                    Path(data_root), version=version, channel=channel
                 )
+                self._frames = self._catalog.list_frames(keyframes_only=keyframes_only)
                 self.get_logger().info(
                     f"Loaded {len(self._frames)} {channel} frames from {data_root} "
-                    f"(version={version}, keyframes_only={keyframes_only})."
+                    f"(version={version}, keyframes_only={keyframes_only}, "
+                    f"nsweeps={self._nsweeps})."
                 )
+                if self._nsweeps == 1:
+                    self.get_logger().warning(
+                        "nsweeps:=1 publishes only the current sweep "
+                        "(time_lag=0). Accuracy, especially velocity, will drop "
+                        "and this is not zoo-comparable."
+                    )
+                    self._warned_single_sweep = True
             except (FileNotFoundError, ValueError, OSError) as exc:
                 if not self._allow_synthetic:
                     raise
@@ -185,6 +198,7 @@ class NuScenesPublisher(Node):
         sample_token = ""
         sample_data_token = ""
         is_key_frame = False
+        n_real_sweeps = 0
         if self._synthetic:
             points = make_synthetic_cloud(self._tick)
             dataset_us = None
@@ -201,9 +215,18 @@ class NuScenesPublisher(Node):
             frame = self._frames[self._index]
             self._index += 1
             try:
-                points = load_nuscenes_bin(str(frame.path))
-            except (OSError, ValueError) as exc:
-                self.get_logger().error(f"Failed to read {frame.path}: {exc}")
+                if self._catalog is not None:
+                    points, n_real_sweeps = self._catalog.stacked_points(
+                        frame, self._nsweeps
+                    )
+                else:
+                    xyzi = load_nuscenes_bin(str(frame.path))
+                    lag = np.zeros((xyzi.shape[0], 1), dtype=np.float32)
+                    points = np.concatenate([xyzi, lag], axis=1)
+            except (OSError, ValueError, KeyError) as exc:
+                self.get_logger().error(
+                    f"Failed to stack/read sweeps for {frame.path}: {exc}"
+                )
                 return
             dataset_us = frame.timestamp_us
             source = str(frame.path)
@@ -221,6 +244,7 @@ class NuScenesPublisher(Node):
         info.sample_data_token = sample_data_token
         info.is_key_frame = is_key_frame
         info.synthetic = self._synthetic
+        info.n_real_sweeps = int(n_real_sweeps)
         # Publish frame_info first so the detector cache is more likely ready.
         self._info_pub.publish(info)
         msg = self._to_pointcloud2(points, stamp)
@@ -236,7 +260,8 @@ class NuScenesPublisher(Node):
             )
         if self._tick % 25 == 0:
             self.get_logger().info(
-                f"Published {points.shape[0]} points ({source}), seq={seq}, tick={self._tick}."
+                f"Published {points.shape[0]} points ({source}), seq={seq}, "
+                f"n_real_sweeps={n_real_sweeps}, tick={self._tick}."
             )
         self._tick += 1
 

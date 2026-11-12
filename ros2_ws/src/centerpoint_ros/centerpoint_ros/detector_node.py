@@ -11,8 +11,13 @@ from std_msgs.msg import Header
 import numpy as np
 import rclpy
 
-from centerpoint_ros.backend import load_predictor
-from centerpoint_ros.cloud import unpack_points
+from centerpoint_ros.backend import (
+    PredictorLoadError,
+    load_predictor,
+    resolve_predictor_model,
+)
+from centerpoint_ros.stub_backend import EmptyPredictor
+from centerpoint_ros.cloud import unpack_for_predictor
 from centerpoint_ros.conversions import (
     detections_msg,
     filter_by_score,
@@ -33,17 +38,29 @@ class CenterPointNode(Node):
     def __init__(self) -> None:
         super().__init__("centerpoint_node")
         self.declare_parameter("model", "pillar")
+        self.declare_parameter("eval_model", "")
         self.declare_parameter("precision", "fp32")
-        self.declare_parameter("score_threshold", 0.3)
-        self.declare_parameter("perception_module", "centerpoint_perception")
+        self.declare_parameter("device", "cuda")
+        self.declare_parameter("score_threshold", 0.1)
+        self.declare_parameter("perception_module", "perception")
         self.declare_parameter("points_topic", "/lidar/points")
         self.declare_parameter("frame_info_topic", "/lidar/frame_info")
         self.declare_parameter("marker_style", "line_list")
         self.declare_parameter("marker_line_width", 0.08)
         self.declare_parameter("fail_soft", True)
+        self.declare_parameter("allow_stub", False)
+        self.declare_parameter("force_stub", False)
+        self.declare_parameter("ckpt", "")
+        self.declare_parameter("cfg", "")
+        self.declare_parameter("ckpt_pillar", "")
+        self.declare_parameter("cfg_pillar", "")
+        self.declare_parameter("ckpt_voxel0075", "")
+        self.declare_parameter("cfg_voxel0075", "")
 
         self._model = self.get_parameter("model").get_parameter_value().string_value
+        self._eval_model = self.get_parameter("eval_model").get_parameter_value().string_value
         self._precision = self.get_parameter("precision").get_parameter_value().string_value
+        self._device = self.get_parameter("device").get_parameter_value().string_value or "cuda"
         if self._model not in {"pillar", "voxel"}:
             raise ValueError(f"model must be pillar or voxel, got {self._model}")
         if self._precision not in {"fp32", "fp16"}:
@@ -59,6 +76,8 @@ class CenterPointNode(Node):
             self.get_parameter("marker_line_width").get_parameter_value().double_value
         )
         self._fail_soft = self.get_parameter("fail_soft").get_parameter_value().bool_value
+        self._allow_stub = self.get_parameter("allow_stub").get_parameter_value().bool_value
+        self._force_stub = self.get_parameter("force_stub").get_parameter_value().bool_value
         points_topic = self.get_parameter("points_topic").get_parameter_value().string_value
         frame_info_topic = (
             self.get_parameter("frame_info_topic").get_parameter_value().string_value
@@ -67,9 +86,42 @@ class CenterPointNode(Node):
             self.get_parameter("perception_module").get_parameter_value().string_value
         )
 
-        self._predictor, self._used_stub = load_predictor(
-            module_name, self._model, self._precision, self.get_logger()
+        def _path(name: str) -> str | None:
+            value = self.get_parameter(name).get_parameter_value().string_value.strip()
+            return value or None
+
+        self._predictor_model = resolve_predictor_model(
+            self._model, self._eval_model, force_stub=self._force_stub
         )
+        # Public model string on metrics: factory name (pillar|voxel0075|stub).
+        self._metrics_model = self._predictor_model
+
+        try:
+            self._predictor, self._used_stub = load_predictor(
+                module_name,
+                ros_model=self._model,
+                eval_model=self._eval_model,
+                precision=self._precision,
+                device=self._device,
+                ckpt=_path("ckpt"),
+                cfg=_path("cfg"),
+                ckpt_pillar=_path("ckpt_pillar"),
+                cfg_pillar=_path("cfg_pillar"),
+                ckpt_voxel0075=_path("ckpt_voxel0075"),
+                cfg_voxel0075=_path("cfg_voxel0075"),
+                allow_stub=self._allow_stub,
+                force_stub=self._force_stub,
+                logger=self.get_logger(),
+            )
+        except PredictorLoadError as exc:
+            if not self._fail_soft:
+                raise
+            self.get_logger().error(
+                f"{exc} fail_soft:=true: publishing empty detections, not stub boxes."
+            )
+            self._predictor, self._used_stub = EmptyPredictor(), False
+
+        self._warned_cloud_flags: set[str] = set()
         self._frame_info: OrderedDict[tuple[int, int], LidarFrameInfo] = OrderedDict()
         self._last_seq: int | None = None
         self._dropped_frames = 0
@@ -91,8 +143,10 @@ class CenterPointNode(Node):
             PointCloud2, points_topic, self._on_cloud, LIDAR_QOS
         )
         self.get_logger().info(
-            f"centerpoint_node ready (model={self._model}, precision={self._precision}, "
-            f"score_threshold={self._score_threshold}, stub={self._used_stub}, "
+            f"centerpoint_node ready (ros_model={self._model}, "
+            f"predictor_model={self._predictor_model}, precision={self._precision}, "
+            f"device={self._device}, score_threshold={self._score_threshold}, "
+            f"allow_stub={self._allow_stub}, used_stub={self._used_stub}, "
             f"listening on {points_topic} with best-effort KEEP_LAST depth 1)."
         )
 
@@ -125,15 +179,16 @@ class CenterPointNode(Node):
                 raise
             self.get_logger().error(f"predict() failed ({exc}); publishing empty detections.")
             prediction = {
-                "boxes": np.zeros((0, 7), dtype=np.float32),
+                "boxes": np.zeros((0, 9), dtype=np.float32),
                 "scores": np.zeros((0,), dtype=np.float32),
-                "labels": [],
-                "velocity": np.zeros((0, 2), dtype=np.float32),
+                "labels": np.zeros((0,), dtype=np.int64),
+                "label_names": [],
             }
         t_inf_end = time.monotonic_ns()
 
         t_post_start = time.monotonic_ns()
-        header = Header(stamp=cloud.header.stamp, frame_id="lidar_top")
+        # Copy stamp and frame_id from the triggering cloud (do not hardcode).
+        header = Header(stamp=cloud.header.stamp, frame_id=cloud.header.frame_id)
         try:
             boxes, scores, labels, velocity = filter_by_score(
                 prediction, self._score_threshold
@@ -150,7 +205,12 @@ class CenterPointNode(Node):
         detections = detections_msg(header, boxes, scores, labels)
         velocity_out = velocity_msg(header, velocity)
         markers = markers_msg(
-            header, boxes, labels, style=self._marker_style, line_width=self._line_width
+            header,
+            boxes,
+            labels,
+            style=self._marker_style,
+            line_width=self._line_width,
+            velocity=velocity,
         )
         t_post_end = time.monotonic_ns()
 
@@ -196,8 +256,9 @@ class CenterPointNode(Node):
             dropped_frames=self._dropped_frames,
             n_points=int(points.shape[0]),
             n_detections=int(boxes.shape[0]),
-            model=self._model,
+            model=self._metrics_model,
             precision=self._precision,
+            used_stub=self._used_stub,
         )
         self._metrics_pub.publish(metrics)
 
@@ -206,7 +267,27 @@ class CenterPointNode(Node):
             (f.name, int(f.offset), int(f.datatype), int(f.count)) for f in cloud.fields
         ]
         data = bytes(cloud.data)
-        return unpack_points(data, cloud.point_step, cloud.width, cloud.height, fields)
+        points, flags = unpack_for_predictor(
+            data, cloud.point_step, cloud.width, cloud.height, fields
+        )
+        if flags["missing_intensity"] and "missing_intensity" not in self._warned_cloud_flags:
+            self.get_logger().warning(
+                "PointCloud2 has no intensity field; padding intensity=0."
+            )
+            self._warned_cloud_flags.add("missing_intensity")
+        if flags["missing_time_lag"] and "missing_time_lag" not in self._warned_cloud_flags:
+            self.get_logger().warning(
+                "PointCloud2 has no time_lag field; padding time_lag=0. "
+                "ring is never used as time_lag."
+            )
+            self._warned_cloud_flags.add("missing_time_lag")
+        if flags["ignored_ring"] and "ignored_ring" not in self._warned_cloud_flags:
+            self.get_logger().warning(
+                "PointCloud2 has a ring field; it is ignored and is never "
+                "passed to predict() as column 4."
+            )
+            self._warned_cloud_flags.add("ignored_ring")
+        return points
 
 
 def main(args=None) -> None:

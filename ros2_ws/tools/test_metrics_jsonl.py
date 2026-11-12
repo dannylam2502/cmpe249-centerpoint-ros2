@@ -404,8 +404,8 @@ def test_ricku_validator(bundled: dict, token_dir: Path):
         ["git", "-C", str(EVAL_SCHEMAS.parent), "rev-parse", "HEAD"],
         text=True,
     ).strip()
-    if not head.startswith("8c20a2e"):
-        raise AssertionError(f"expected eval_work HEAD 8c20a2e, got {head}")
+    if not head.startswith("6e82d72"):
+        raise AssertionError(f"expected eval_work HEAD 6e82d72, got {head}")
 
     errors = validate_profiler_run(bundled, allow_empty=False)
     if errors:
@@ -462,7 +462,7 @@ def test_ricku_validator(bundled: dict, token_dir: Path):
         "host_ram_system_used_mib": None,
     })
     if not bad_none:
-        raise AssertionError("tool=none with a non-null metric must fail the 8c20a2e validator")
+        raise AssertionError("tool=none with a non-null metric must fail the current feat/eval validator")
 
 
 def main() -> int:

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
+from pathlib import Path as FsPath
 
 from launch import LaunchDescription
 from launch.actions import (
@@ -19,6 +21,16 @@ from launch_ros.substitutions import FindPackageShare
 
 def _str_eq(lhs, rhs: str):
     return PythonExpression(["'", lhs, "' == '", rhs, "'"])
+
+
+def _sha256_file(path: str) -> str:
+    if not path or not FsPath(path).is_file():
+        return ""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _launch_setup(context, *args, **kwargs):
@@ -41,6 +53,14 @@ def _launch_setup(context, *args, **kwargs):
     resource_scope = LaunchConfiguration("resource_scope")
     eval_model = LaunchConfiguration("eval_model")
     checkpoint_sha256 = LaunchConfiguration("checkpoint_sha256")
+    ckpt_pillar = LaunchConfiguration("ckpt_pillar")
+    cfg_pillar = LaunchConfiguration("cfg_pillar")
+    ckpt_voxel0075 = LaunchConfiguration("ckpt_voxel0075")
+    cfg_voxel0075 = LaunchConfiguration("cfg_voxel0075")
+    allow_stub = LaunchConfiguration("allow_stub")
+    force_stub = LaunchConfiguration("force_stub")
+    device = LaunchConfiguration("device")
+    nsweeps = LaunchConfiguration("nsweeps")
 
     source_val = source.perform(context)
     bag_playback = source_val == "bag"
@@ -50,6 +70,13 @@ def _launch_setup(context, *args, **kwargs):
     output_dir_val = output_dir.perform(context)
     tokens_path = f"{output_dir_val}/{run_id}_tokens.jsonl"
     eval_model_val = eval_model.perform(context).strip()
+    ckpt_pillar_val = ckpt_pillar.perform(context).strip()
+    cfg_pillar_val = cfg_pillar.perform(context).strip()
+    ckpt_voxel0075_val = ckpt_voxel0075.perform(context).strip()
+    cfg_voxel0075_val = cfg_voxel0075.perform(context).strip()
+    sha_override = checkpoint_sha256.perform(context).strip()
+    force_stub_val = force_stub.perform(context).strip().lower() == "true"
+    allow_stub_val = allow_stub.perform(context).strip().lower() == "true"
 
     rviz_config = PathJoinSubstitution(
         [FindPackageShare("cmpe249_bringup"), "rviz", "centerpoint.rviz"]
@@ -81,6 +108,7 @@ def _launch_setup(context, *args, **kwargs):
             "tf_parent_frame": "map",
             "stamp_mode": "publish_time",
             "keyframes_only": keyframes_only,
+            "nsweeps": nsweeps,
             "loop": True,
             "run_id": run_id,
             "tokens_output_dir": output_dir,
@@ -95,6 +123,7 @@ def _launch_setup(context, *args, **kwargs):
     )
 
     def detector(namespace: str | None, model_value: str, condition=None):
+        ev = eval_model_for(model_value)
         node = Node(
             package="centerpoint_ros",
             executable="centerpoint_node",
@@ -102,11 +131,19 @@ def _launch_setup(context, *args, **kwargs):
             output="screen",
             parameters=[{
                 "model": model_value,
+                "eval_model": ev,
                 "precision": precision,
+                "device": device,
                 "score_threshold": score_threshold,
                 "points_topic": "/lidar/points",
                 "frame_info_topic": "/lidar/frame_info",
                 "perception_module": perception_module,
+                "allow_stub": allow_stub,
+                "force_stub": force_stub,
+                "ckpt_pillar": ckpt_pillar,
+                "cfg_pillar": cfg_pillar,
+                "ckpt_voxel0075": ckpt_voxel0075,
+                "cfg_voxel0075": cfg_voxel0075,
             }],
         )
         actions = [node] if namespace is None else [PushRosNamespace(namespace), node]
@@ -115,12 +152,26 @@ def _launch_setup(context, *args, **kwargs):
     def eval_model_for(ros_model: str) -> str:
         # A voxel-variant eval_model is for the voxel instance only (model:=both).
         # Never silently fall back to the bare ROS param 'voxel'.
+        # voxel01 is not a runnable detector model in this launch.
         if ros_model == "pillar" and eval_model_val in {"voxel0075", "voxel01"}:
             return "pillar"
+        if ros_model == "voxel" and not eval_model_val:
+            return "voxel0075"
         return eval_model_val
+
+    def paths_for(ros_model: str) -> tuple[str, str, str]:
+        if ros_model == "voxel":
+            path = ckpt_voxel0075_val
+            cfg = cfg_voxel0075_val
+        else:
+            path = ckpt_pillar_val
+            cfg = cfg_pillar_val
+        sha = sha_override or _sha256_file(path)
+        return path, cfg, sha
 
     def logger(logger_run_id: str, metrics_topic: str, model_value: str, condition=None):
         ev = eval_model_for(model_value)
+        ckpt_path, cfg_path, sha = paths_for(model_value)
         return Node(
             package="metrics_logger",
             executable="metrics_logger",
@@ -141,7 +192,11 @@ def _launch_setup(context, *args, **kwargs):
                 "precision": precision,
                 "ros_rate_hz": rate,
                 "score_threshold": score_threshold,
-                "checkpoint_sha256": checkpoint_sha256,
+                "checkpoint_sha256": sha,
+                "checkpoint_path": ckpt_path,
+                "cfg_path": cfg_path,
+                "used_stub": force_stub_val,  # allow_stub alone is not proof of stub boxes
+                "nsweeps": nsweeps,
                 "bag_playback": bag_playback,
                 "topic_in": "/lidar/points",
                 "topic_out": "/detections" if metrics_topic == "/perception/metrics" else f"/{model_value}/detections",
@@ -194,13 +249,29 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("data_root", default_value="",
                               description="nuScenes-mini root (contains v1.0-mini/ and samples/)."),
         DeclareLaunchArgument("model", default_value="pillar",
-                              description="pillar, voxel, or both (detector param)."),
+                              description="ROS detector param: pillar, voxel, or both. voxel is mapped to create_predictor('voxel0075')."),
         DeclareLaunchArgument("eval_model", default_value="",
-                              description="Required for a voxel run: voxel0075 or voxel01. Bare 'voxel' is rejected. Optional for pillar (defaults to pillar)."),
+                              description="Logger/factory variant: pillar or voxel0075. Required for a voxel run. Bare 'voxel' is rejected. voxel01 is hidden until after Nov 15."),
         DeclareLaunchArgument("precision", default_value="fp32",
                               description="fp32 or fp16, forwarded to the detector and logger."),
-        DeclareLaunchArgument("score_threshold", default_value="0.3",
-                              description="Minimum hypothesis score to publish."),
+        DeclareLaunchArgument("device", default_value="cuda",
+                              description="Torch device for a real model. Stub integration uses cpu."),
+        DeclareLaunchArgument("score_threshold", default_value="0.1",
+                              description="Minimum hypothesis score to publish (applied after predict())."),
+        DeclareLaunchArgument("ckpt_pillar", default_value="",
+                              description="Explicit pillar checkpoint path (no env lookup)."),
+        DeclareLaunchArgument("cfg_pillar", default_value="",
+                              description="Explicit pillar config yaml path (no env lookup)."),
+        DeclareLaunchArgument("ckpt_voxel0075", default_value="",
+                              description="Explicit voxel0075 checkpoint path (no env lookup)."),
+        DeclareLaunchArgument("cfg_voxel0075", default_value="",
+                              description="Explicit voxel0075 config yaml path (no env lookup)."),
+        DeclareLaunchArgument("allow_stub", default_value="false",
+                              description="If true, create_predictor may return StubDetector when a real model cannot be built. Default false raises."),
+        DeclareLaunchArgument("force_stub", default_value="false",
+                              description="Call create_predictor('stub', device='cpu') explicitly. Synthetic boxes; not for eval."),
+        DeclareLaunchArgument("nsweeps", default_value="10",
+                              description="Sweeps stacked by the publisher (current + nsweeps-1 priors). 1 is a debug single-sweep publish."),
         DeclareLaunchArgument("rate", default_value="2.0",
                               description="Publisher rate in Hz. Use 2.0 with keyframes, 20.0 with all sweeps."),
         DeclareLaunchArgument("keyframes_only", default_value="true",
@@ -209,8 +280,8 @@ def generate_launch_description() -> LaunchDescription:
                               description="Publish a labeled synthetic cloud if data_root is missing."),
         DeclareLaunchArgument("rviz", default_value="true",
                               description="Start RViz with the packaged config."),
-        DeclareLaunchArgument("perception_module", default_value="centerpoint_perception",
-                              description="Python import path of the perception wrapper."),
+        DeclareLaunchArgument("perception_module", default_value="perception",
+                              description="Python import path of Cap's package (create_predictor)."),
         DeclareLaunchArgument("metrics_logger", default_value="true",
                               description="Start the JSONL metrics sidecar."),
         DeclareLaunchArgument("run_id", default_value="",
@@ -226,6 +297,6 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("resource_scope", default_value="",
                               description="wsl_vm, native_linux, or other. Empty -> auto-detect. On the MSI set wsl_vm."),
         DeclareLaunchArgument("checkpoint_sha256", default_value="",
-                              description="SHA-256 of the weight file actually loaded, if known."),
+                              description="SHA-256 of the weight file actually loaded, if already known. Otherwise computed from ckpt_* when the file exists."),
     ]
     return LaunchDescription(declared + [OpaqueFunction(function=_launch_setup)])

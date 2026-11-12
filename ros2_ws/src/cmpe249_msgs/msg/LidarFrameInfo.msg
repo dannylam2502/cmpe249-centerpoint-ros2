@@ -10,3 +10,6 @@ string sample_token
 string sample_data_token
 bool is_key_frame
 bool synthetic
+# Number of real previous LIDAR_TOP sweeps stacked into the cloud
+# (not including the current frame, not including OpenPCDet pads).
+uint32 n_real_sweeps

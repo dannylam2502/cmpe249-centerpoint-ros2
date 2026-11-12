@@ -32,3 +32,6 @@ uint32 n_detections
 
 string model
 string precision
+# True when this frame's boxes came from StubDetector / the in-tree stub.
+# The sidecar must mark the run synthetic; never put these in an eval table.
+bool used_stub

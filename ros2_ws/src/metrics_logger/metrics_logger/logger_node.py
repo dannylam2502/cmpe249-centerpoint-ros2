@@ -15,6 +15,7 @@ from metrics_logger.gitinfo import read_git
 from metrics_logger.resources import ResourceSampler, WSL_SCOPE_NOTE, find_detector_pid
 from metrics_logger.models import resolve_run_model
 from metrics_logger.tokens import load_token_index, lookup_sample_token
+from metrics_logger.checksum import sha256_file
 from metrics_logger.writer import (
     CLOCK,
     JsonlRunWriter,
@@ -59,6 +60,10 @@ class MetricsLogger(Node):
         self.declare_parameter("ros_rate_hz", float("nan"))
         self.declare_parameter("score_threshold", float("nan"))
         self.declare_parameter("checkpoint_sha256", "")
+        self.declare_parameter("checkpoint_path", "")
+        self.declare_parameter("cfg_path", "")
+        self.declare_parameter("used_stub", False)
+        self.declare_parameter("nsweeps", 10)
         self.declare_parameter("bag_playback", False)
         self.declare_parameter("topic_in", "/lidar/points")
         self.declare_parameter("topic_out", "/detections")
@@ -128,7 +133,19 @@ class MetricsLogger(Node):
         ros_rate = self.get_parameter("ros_rate_hz").get_parameter_value().double_value
         score = self.get_parameter("score_threshold").get_parameter_value().double_value
         ckpt = self.get_parameter("checkpoint_sha256").get_parameter_value().string_value.strip()
+        ckpt_path = self.get_parameter("checkpoint_path").get_parameter_value().string_value.strip()
+        cfg_path = self.get_parameter("cfg_path").get_parameter_value().string_value.strip()
+        if not ckpt and ckpt_path:
+            computed = sha256_file(ckpt_path)
+            if computed:
+                ckpt = computed
+        used_stub = self.get_parameter("used_stub").get_parameter_value().bool_value
+        self._used_stub_seen = bool(used_stub)
+        nsweeps_param = int(self.get_parameter("nsweeps").get_parameter_value().integer_value)
         notes = self.get_parameter("notes").get_parameter_value().string_value
+        if used_stub:
+            stub_note = "used_stub=true: boxes are synthetic (StubDetector / in-tree stub), not an eval result."
+            notes = f"{notes}; {stub_note}" if notes else stub_note
 
         started = _utc_now()
         run_meta = {
@@ -143,12 +160,15 @@ class MetricsLogger(Node):
             "git_dirty": git_dirty,
             "config": {
                 "score_threshold": None if _is_nan(score) else float(score),
-                "nsweeps": None,
+                "nsweeps": nsweeps_param,
                 "point_cloud_range": None,
                 "launch_file": "cmpe249_bringup/launch/centerpoint.launch.py",
                 "node_name": "centerpoint_node",
             },
             "checkpoint_sha256": ckpt or None,
+            "checkpoint_path": ckpt_path or None,
+            "cfg_path": cfg_path or None,
+            "used_stub": bool(used_stub),
             "ros_rate_hz": None if _is_nan(ros_rate) else float(ros_rate),
             "warmup_frames_excluded": self._warmup_frames,
             "batch_size": 1,
@@ -233,7 +253,10 @@ class MetricsLogger(Node):
             header_stamp_sec=header_sec,
             header_stamp_nsec=header_nsec,
             bag_playback=self._bag_playback,
+            used_stub=bool(getattr(msg, "used_stub", False)),
         )
+        if getattr(msg, "used_stub", False):
+            self._used_stub_seen = True
         self._writer.write_frame(rec)
         self._frame_index += 1
 

@@ -69,9 +69,9 @@ Useful launch arguments:
 | `source` | `publisher` | `publisher` or `bag` |
 | `bag_path` | `''` | path to a rosbag2 directory, used when `source:=bag` |
 | `data_root` | `''` | nuScenes-mini root; if empty and `allow_synthetic:=true`, a labeled synthetic cloud is published |
-| `model` | `pillar` | `pillar`, `voxel`, or `both` (two namespaced detectors) |
+| `model` | `pillar` | ROS param: `pillar`, `voxel`, or `both`. `voxel` is mapped to `create_predictor('voxel0075')`. |
 | `precision` | `fp32` | `fp32` or `fp16` |
-| `score_threshold` | `0.3` | passed to the detector node |
+| `score_threshold` | `0.1` | applied after `predict()` (official yaml `SCORE_THRESH`) |
 | `rate` | `2.0` | publisher rate in Hz (`2.0` matches keyframes; use `20.0` with all sweeps) |
 | `keyframes_only` | `true` | `true`: 2 Hz annotated keyframes (default, for eval / marker alignment). `false`: all 20 Hz LIDAR_TOP sweeps |
 | `rviz` | `true` | start RViz with `rviz/centerpoint.rviz` |
@@ -83,7 +83,14 @@ Useful launch arguments:
 | `sample_hz` | `10.0` | resource sample rate |
 | `machine_id` | hostname | e.g. `msi-gp65` |
 | `resource_scope` | auto | `wsl_vm` on the MSI |
-| `eval_model` | (pillar default) | Required for a voxel run: `voxel0075` or `voxel01`. Bare `voxel` is rejected. |
+| `eval_model` | (pillar / voxel0075) | Logger + factory variant: `pillar` or `voxel0075`. Required sense for a voxel run; bare `voxel` is rejected. `voxel01` is hidden until after Nov 15. |
+| `ckpt_pillar` / `cfg_pillar` | `''` | Explicit pillar checkpoint and config (no env lookup) |
+| `ckpt_voxel0075` / `cfg_voxel0075` | `''` | Explicit voxel0075 checkpoint and config (no env lookup) |
+| `allow_stub` | `false` | Factory may return `StubDetector` if a real model cannot be built |
+| `force_stub` | `false` | Call `create_predictor('stub', device='cpu')` explicitly (synthetic) |
+| `nsweeps` | `10` | Sweeps stacked by the publisher into one PointCloud2 |
+| `device` | `cuda` | Real model device; stub integration uses `cpu` |
+| `perception_module` | `perception` | Import path of Cap's package |
 
 All 20 Hz LIDAR_TOP sweeps instead of keyframes (no sample-level boxes on non-keyframes):
 
@@ -144,18 +151,36 @@ On the MSI, set `resource_scope:=wsl_vm`. CPU and host RAM figures describe the 
 
 Bag playback (`source:=bag`) sets `bag_playback` so `sensor_to_publish_ms` is JSON `null`. Node-internal `e2e_ms` is still logged.
 
-The detector ROS param stays `pillar|voxel`. Run-metadata `model` must be `pillar`, `voxel0075`, or `voxel01` from `eval_model`. For a voxel run, `eval_model:=voxel0075` or `eval_model:=voxel01` is **required**; a missing or bare `voxel` eval_model makes `metrics_logger` refuse to start. `ros_model_param` records the ROS param (`pillar` or `voxel`) for consistency.
+The detector ROS param stays `pillar|voxel`. The node calls `create_predictor('pillar' | 'voxel0075' | 'stub')` — never bare `'voxel'`. Run-metadata `model` must be `pillar` or `voxel0075` from `eval_model` (`voxel01` is not a runnable detector in this launch). For a voxel run, `eval_model:=voxel0075` is **required** for the logger; a missing or bare `voxel` eval_model makes `metrics_logger` refuse to start. `ros_model_param` records the ROS param. The sidecar also records `checkpoint_path`, SHA-256 of that file, `cfg_path`, `nsweeps`, and `used_stub`.
+
+The publisher stacks 10 sweeps by default (`x,y,z,intensity,time_lag` in the current LIDAR_TOP frame, ring dropped). Use `nsweeps:=1` only as a debug single-sweep publish.
 
 ## What the stub publishes
 
-If `centerpoint_perception` (or whatever you set in `perception_module`) cannot be imported, the detector logs a warning and returns a few fixed synthetic boxes in `lidar_top` with zero velocity. That is only for bringing up launch + RViz. Do not treat those boxes as CenterPoint output and do not put them in an eval table.
+Stub boxes are used only when you ask for them: `force_stub:=true` calls `create_predictor('stub', device='cpu')`, or `allow_stub:=true` lets the factory fall back if a real model cannot be built. Import failure with `allow_stub:=false` is an error (or, with `fail_soft`, empty arrays). The node never silently substitutes stub boxes. `PerceptionMetrics.used_stub` is set so the sidecar can mark the run synthetic. Do not put those boxes in an eval table.
+
+Bring-up example (no GPU, no checkpoint):
+
+```bash
+ros2 launch cmpe249_bringup centerpoint.launch.py \
+  data_root:=/path/to/nuscenes-mini \
+  force_stub:=true \
+  device:=cpu \
+  rviz:=true
+```
 
 ## Perception hookup
 
-Cap's module should expose `create_predictor(model, precision, **kwargs)` and `predictor.predict(points)` as specified in the contract. Then either install that module into the same Humble environment or set:
+Cap's `perception` package (`feat/perception` `6e97e3d`) exposes `create_predictor` as specified in `TOPIC_CONTRACT.md` §8 and `IO_SPEC.md`. Install that package into the same Humble environment (or put it on `PYTHONPATH`) and pass explicit checkpoint/config paths — there is no env-var fallback:
 
 ```bash
-ros2 launch cmpe249_bringup centerpoint.launch.py perception_module:=your.module.path
+ros2 launch cmpe249_bringup centerpoint.launch.py \
+  data_root:=/path/to/nuscenes-mini \
+  model:=pillar \
+  eval_model:=pillar \
+  ckpt_pillar:=/path/to/cbgs_dyn_pp_centerpoint.pth \
+  cfg_pillar:=/path/to/cbgs_dyn_pp_centerpoint.yaml \
+  perception_module:=perception
 ```
 
-(`perception_module` is a node parameter; it can be added to the launch file when the name is frozen.)
+For the voxel 0.075 model use `model:=voxel`, `eval_model:=voxel0075`, `ckpt_voxel0075:=...`, and `cfg_voxel0075:=...`.

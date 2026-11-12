@@ -77,3 +77,8 @@ def box_line_list(
 
 def class_color(class_id: str) -> tuple[float, float, float]:
     return CLASS_COLORS.get(class_id, DEFAULT_COLOR)
+
+
+def xy_to_quaternion(vx: float, vy: float) -> tuple[float, float, float, float]:
+    """Quaternion whose +x axis points along (vx, vy, 0) in the lidar frame."""
+    return yaw_to_quaternion(math.atan2(vy, vx))

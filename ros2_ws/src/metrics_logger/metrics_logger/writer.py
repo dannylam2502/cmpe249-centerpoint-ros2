@@ -65,6 +65,7 @@ def frame_record(
     header_stamp_sec: int | None = None,
     header_stamp_nsec: int | None = None,
     bag_playback: bool = False,
+    used_stub: bool = False,
 ) -> dict[str, Any]:
     # Bag playback: always JSON null unless the caller already rewrote stamps
     # (bag_playback=False) at publish time.
@@ -95,6 +96,8 @@ def frame_record(
         "n_points": None if n_points is None else int(n_points),
         "n_detections": None if n_detections is None else int(n_detections),
     }
+    if used_stub:
+        rec["used_stub"] = True
     return rec
 
 
