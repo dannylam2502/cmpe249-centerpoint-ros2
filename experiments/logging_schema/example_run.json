@@ -3,6 +3,7 @@
   "record_type": "run",
   "run_id": "PLACEHOLDER-no-real-data",
   "model": "pillar",
+  "ros_model_param": "pillar",
   "precision": "fp32",
   "machine": {
     "id": "PLACEHOLDER",

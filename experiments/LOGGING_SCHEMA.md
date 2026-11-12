@@ -3,6 +3,7 @@
 **Status:** v1, agreed with Horse (pending freeze)  
 **From:** Ricku (evaluation / experiments lead)  
 **Agreed with:** Horse (ROS 2 / systems lead), Thursday, Nov 12, 2026 (America/Los_Angeles)  
+**ROS side:** `ros2_ws` on `feat/ros2` @ `7c4746c` — this document is reconciled with that tree.  
 **Purpose:** A single log contract so eval can typeset the system table and accuracy-vs-latency figure without hand-parsing ad-hoc text logs.  
 **Not a result:** this is a schema and empty templates. No latency or resource numbers are recorded here.
 
@@ -30,7 +31,7 @@ Companion files in `logging_schema/`:
 - `e2e_ms` is **node-internal**: `(t_publish_ns - t_receive_ns) / 1e6` on the steady clock.
 - Warmup frames are **recorded** and flagged `warmup: true`, then excluded from the summary. The count of excluded frames is in metadata so the cut is auditable. Do not silently drop them.
 - Batch size is 1. Say so in metadata.
-- Detector input is best-effort with queue depth 1; dropped frames are by design and **must** be visible in the table (`dropped_frames`).
+- Detector input is best-effort with queue depth 1; dropped frames are by design and **must** be visible in the table (`dropped_frames` on the run/summary, not per frame).
 - If a sensor is missing (no NVIDIA GPU, no nvml), write `null` and set `tools` to whatever was actually used. Do not invent 0% GPU util.
 - Eval will recompute mean / p50 / p95 from non-warmup frames and compare them to the optional summary block. A mismatch is a blocker, not something to smooth over.
 
@@ -45,7 +46,8 @@ Required unless noted.
 | `schema_version` | string | `"1.0"` (v1, agreed with Horse, pending freeze) |
 | `record_type` | string | `"run"` (useful in JSONL) |
 | `run_id` | string | Unique id; a UUID or `{machine}_{model}_{precision}_{timestamp}` |
-| `model` | string | `pillar` / `voxel0075` / `voxel01` |
+| `model` | string | **Specific variant:** `pillar` / `voxel0075` / `voxel01`, filled from launch `eval_model`. A bare `voxel` is **rejected**. The ROS launch param itself stays `pillar`\|`voxel`. |
+| `ros_model_param` | string or null | Optional. The ROS param as launched: `pillar` or `voxel`. Must be consistent with `model` (`pillar`↔`pillar`, `voxel0075`/`voxel01`↔`voxel`). |
 | `precision` | string | `fp32` / `fp16` |
 | `machine` | object | See §2.1 |
 | `git_commit` | string or null | Full hash of the code that ran |
@@ -55,7 +57,7 @@ Required unless noted.
 | `ros_rate_hz` | number or null | Target LiDAR / play rate |
 | `warmup_frames_excluded` | integer | N frames flagged warmup and omitted from summary stats |
 | `batch_size` | integer | Must be 1 |
-| `dropped_frames` | integer or null | Input-queue drops (depth 1, best-effort). Required key; `null` only if not counted. Appears in the system table. |
+| `dropped_frames` | integer or null | **Cumulative** count of input-queue drops (depth 1, best-effort). Required key on the **run** record (and repeated on the optional **summary**). **Not** a per-frame field; per-frame sequence numbers are `input_seq`. `null` only if not counted. Appears in the system table. |
 | `gpu_mem_baseline_mib` | number or null | Device GPU memory sampled **idle**, before the run. Used as the baseline for the table (peak − baseline). |
 | `resource_sample_hz` | number or null | Sidecar sample rate; about 10 |
 | `topic_in` | string or null | e.g. `/lidar/points` |
@@ -116,7 +118,11 @@ The agreed collector is a **Python sidecar**, not an in-process C++ logger:
 }
 ```
 
+`tools.gpu` must be whichever of **`pynvml`** or **`nvidia-smi`** actually ran (not a wish list). If neither ran, set it to `null` and see `tool: "none"` on the resource samples.
+
 On WSL, `gpu_mem_mib` from `pynvml` is **device-wide, not per-process**. That is why a pre-run idle baseline is required and why the table reports peak minus baseline.
+
+With `model:=both`, each detector writes its own log under `{launch_run_id}_pillar` and `{launch_run_id}_voxel`. They share one token-map file whose `run_id` is the **launch** `run_id` (§7).
 
 ---
 
@@ -129,11 +135,11 @@ One record per processed cloud, including warmup.
 | `record_type` | string | `"frame"` |
 | `run_id` | string | Matches metadata |
 | `frame_index` | integer | 0-based in the log, including warmup |
-| `input_seq` | integer or null | Optional. Input sequence number; gaps are how drops are audited. |
+| `input_seq` | integer or null | **Per frame.** Input sequence number; gaps are how drops are audited. The cumulative drop count is `dropped_frames` on the run/summary, not on this record. |
 | `header_stamp_sec` / `header_stamp_nsec` | integer or null | Optional. Cloud `header.stamp` used to join the token map. |
 | `sample_token` | string or null | Filled by the sidecar join (§7). Null if no match, or for untagged live/bag frames. |
 | `warmup` | bool | True if this frame is excluded from summary stats |
-| `t_receive_ns` | integer | Steady `time.monotonic_ns()`: cloud / metrics received |
+| `t_receive_ns` | integer | Steady `time.monotonic_ns()`. This is the **detector's receive time of the cloud** (PointCloud2 subscribe), node-internal, and the start of `e2e_ms` (`t_publish_ns - t_receive_ns`). It is not the sidecar's receive time of the metrics message. |
 | `t_preprocess_start_ns` / `t_preprocess_end_ns` | integer | Steady. Voxelize / format / copy to device, etc. |
 | `t_inference_start_ns` / `t_inference_end_ns` | integer | Steady. Model forward only |
 | `t_postprocess_start_ns` / `t_postprocess_end_ns` | integer | Steady. Decode / NMS / to ROS msg |
@@ -165,7 +171,7 @@ Independent of frame cadence, at about 10 Hz (`resource_sample_hz`). Not a subst
 | `gpu_mem_mib` | number or null | Used GPU memory, **MiB**. On WSL this is **device-wide**, not per-process. |
 | `host_ram_process_mib` | number or null | Detector process RSS, MiB (`psutil`) |
 | `host_ram_system_used_mib` | number or null | System used RAM, MiB (WSL VM memory on the MSI, not Windows) |
-| `tool` | string | e.g. `pynvml,psutil` |
+| `tool` | string | e.g. `pynvml,psutil`. May be the string `none` when **neither** `psutil` nor `pynvml`/`nvidia-smi` is available. If `tool` is `none`, **every** resource metric on that sample must be `null`; the table shows `—`. |
 | `gpu_index` | integer or null | Optional |
 | `gpu_temp_c` | number or null | Optional |
 | `gpu_clock_mhz` | number or null | Optional |
@@ -188,7 +194,7 @@ Allowed in the bundled JSON (and as a `record_type: "summary"` JSONL line) so a 
 | Field | Notes |
 |---|---|
 | `n_frames_total`, `n_frames_warmup`, `n_frames` | Counts |
-| `dropped_frames` | Same definition as run metadata; must be visible in the table |
+| `dropped_frames` | Cumulative; same definition as the run record (not per frame). Must be visible in the table. |
 | `e2e_mean_ms`, `e2e_p50_ms`, `e2e_p95_ms` | Node-internal e2e |
 | `inference_mean_ms`, `inference_p50_ms`, `inference_p95_ms` | |
 | `sensor_to_publish_mean_ms`, `sensor_to_publish_p50_ms`, `sensor_to_publish_p95_ms` | Optional; omit or `null` when the per-frame field is null |
@@ -242,19 +248,21 @@ Empty templates with headers only are in `logging_schema/`.
 
 The LiDAR publisher writes a sidecar file that maps each published cloud's `header.stamp` to a nuScenes `sample_token`. The metrics sidecar **does not** invent tokens; it **joins** on stamp.
 
-**File name:** `<run_id>_tokens.jsonl` (path recorded in run metadata `tokens_path`).
+**File name:** `<launch_run_id>_tokens.jsonl` (path recorded in each detector run's `tokens_path`).
+
+With `model:=both`, each detector logs to its own `run_id` (`{launch_run_id}_pillar`, `{launch_run_id}_voxel`) and **both share one token-map file** whose `run_id` is the **launch** `run_id`. A single-detector launch may use the same `run_id` on the map and the frames.
 
 **One JSON object per published PointCloud2:**
 
 | Field | Type | Notes |
 |---|---|---|
 | `record_type` | string | `"token_map"` |
-| `run_id` | string | Same id as the profiler run |
+| `run_id` | string | The launch `run_id`. It must **equal** the frame/run `run_id`, or be a **prefix of it at an `_` boundary** (e.g. `abc` matches `abc_pillar` and `abc_voxel`, but not `abcdef`). |
 | `header_stamp_sec` | integer | `header.stamp.sec` |
 | `header_stamp_nsec` | integer | `header.stamp.nanosec` |
 | `sample_token` | string or null | Official nuScenes sample token when known |
 
-Join key: exact equality of `(header_stamp_sec, header_stamp_nsec)` between the token map and the `header.stamp` carried on `cmpe249_msgs/PerceptionMetrics` (see `ros2_ws/TOPIC_CONTRACT.md`). If there is no match, the frame's `sample_token` is `null`. Do not fuzzy-match or invent a token.
+Join key: exact equality of `(header_stamp_sec, header_stamp_nsec)` between the token map and the `header.stamp` carried on `cmpe249_msgs/PerceptionMetrics` (see `ros2_ws/TOPIC_CONTRACT.md` on `feat/ros2` @ `7c4746c`). The shared-file `run_id` rule above is the only relaxation; stamps are never fuzzy-matched. If there is no stamp match, the frame's `sample_token` is `null`. Do not invent a token.
 
 Empty template: `logging_schema/example_tokens.jsonl` (zero records) and `token_map.template.json` (all-null shape).
 

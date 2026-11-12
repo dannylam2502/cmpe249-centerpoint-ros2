@@ -40,7 +40,20 @@
         "pillar",
         "voxel0075",
         "voxel01"
-      ]
+      ],
+      "description": "Specific variant filled from launch eval_model: pillar | voxel0075 | voxel01. A bare 'voxel' (the ROS param) is rejected. The ROS param itself is pillar|voxel and may be recorded in ros_model_param."
+    },
+    "ros_model_param": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "pillar",
+        "voxel",
+        null
+      ],
+      "description": "Optional ROS launch param (pillar|voxel). Must be consistent with model: pillar\u2194pillar, voxel0075/voxel01\u2194voxel."
     },
     "precision": {
       "type": "string",
@@ -152,7 +165,8 @@
       "type": [
         "integer",
         "null"
-      ]
+      ],
+      "description": "Cumulative input-queue drops. Required on the run record and optional summary; not a per-frame field. null only if not counted."
     },
     "gpu_mem_baseline_mib": {
       "type": [
@@ -188,7 +202,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "description": "Path to the token-map file. With model:=both the file is shared and its run_id is the launch run_id; each detector's run_id is {launch_run_id}_pillar or {launch_run_id}_voxel."
     },
     "clock": {
       "type": [
@@ -261,7 +276,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Whichever of pynvml or nvidia-smi actually ran; null if neither ran."
         },
         "cpu_ram": {
           "type": [
@@ -355,7 +371,8 @@
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "Per-frame input sequence number. Gaps audit drops. The cumulative count is dropped_frames on the run/summary, not here."
         },
         "header_stamp_sec": {
           "type": [
@@ -379,7 +396,8 @@
           "type": "boolean"
         },
         "t_receive_ns": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Detector receive time of the cloud (time.monotonic_ns()), node-internal, start of e2e_ms. Not the sidecar's receive time of the metrics message."
         },
         "t_preprocess_start_ns": {
           "type": "integer"
@@ -507,7 +525,8 @@
           ]
         },
         "tool": {
-          "type": "string"
+          "type": "string",
+          "description": "e.g. 'pynvml,psutil'. The string 'none' is allowed when neither psutil nor pynvml/nvidia-smi is available; then every resource metric in the sample must be null."
         },
         "gpu_index": {
           "type": [
@@ -555,7 +574,8 @@
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "Cumulative input-queue drops, copied from the run record. Not per frame."
         },
         "e2e_mean_ms": {
           "type": [
@@ -677,7 +697,8 @@
           "const": "token_map"
         },
         "run_id": {
-          "type": "string"
+          "type": "string",
+          "description": "Launch run_id. Must equal the frame run_id or be a prefix of it at an '_' boundary (shared file when model:=both)."
         },
         "header_stamp_sec": {
           "type": [

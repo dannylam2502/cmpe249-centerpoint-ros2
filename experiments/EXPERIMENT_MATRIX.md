@@ -54,7 +54,7 @@ If the Nov 15 go/no-go finds that spconv / voxel cannot ship, **A1 vs A4 becomes
 
 Option 1 requires different compute environments. Preferred: MSI GP65 (RTX 2070 8 GB) and course HPC, same protocol. If HPC is unavailable, report MSI FP32 vs FP16 (and/or Windows vs WSL) and describe them as same-machine variants.
 
-Log contract: `LOGGING_SCHEMA.md` (v1, agreed with Horse, pending freeze). End-to-end and inference-only mean / p50 / p95; CPU process and system means; GPU util; GPU mem as peak minus idle baseline (MiB; device-wide on WSL); host RAM process and system peaks; `dropped_frames`. On the MSI, CPU and host RAM describe the WSL VM, not Windows.
+Log contract: `LOGGING_SCHEMA.md` (v1, agreed with Horse, pending freeze). End-to-end and inference-only mean / p50 / p95; CPU process and system means; GPU util; GPU mem as peak minus idle baseline (MiB; device-wide on WSL); host RAM process and system peaks; cumulative `dropped_frames` from the run/summary record. On the MSI, CPU and host RAM describe the WSL VM, not Windows.
 
 | ID | Model | Precision | Machine | e2e mean / p50 / p95 (ms) | infer mean / p50 / p95 (ms) | CPU proc % | CPU sys % | GPU util % | GPU mem peak−base (MiB) | RAM proc peak (MiB) | RAM sys used peak (MiB) | dropped frames | n (ex. warmup) | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

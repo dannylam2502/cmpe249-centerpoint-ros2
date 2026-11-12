@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://local.cmpe249/eval/logging_schema/token_map.schema.json",
   "title": "CMPE-249 <run_id>_tokens.jsonl record (v1, agreed with Horse, pending freeze)",
-  "description": "One line in the publisher token map. Join key is (header_stamp_sec, header_stamp_nsec). Not a measured result.",
+  "description": "One line in the publisher token map. Join key is exact (header_stamp_sec, header_stamp_nsec). run_id equals the frame run_id or is a prefix of it at an '_' boundary (shared file when model:=both). Not a measured result.",
   "type": "object",
   "required": [
     "record_type",
@@ -17,7 +17,8 @@
       "const": "token_map"
     },
     "run_id": {
-      "type": "string"
+      "type": "string",
+      "description": "Launch run_id. Must equal the frame run_id or be a prefix of it at an '_' boundary."
     },
     "header_stamp_sec": {
       "type": [

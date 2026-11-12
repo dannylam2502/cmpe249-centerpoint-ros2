@@ -195,7 +195,7 @@ For each **model × precision × machine** actually run:
 | GPU memory (MiB) | **peak − idle baseline**. On WSL, `gpu_mem_mib` is device-wide. If peak or baseline is missing, the cell is `—`. |
 | Host RAM process (MiB) | peak RSS of the detector process |
 | Host RAM system used (MiB) | peak system used (WSL VM on the MSI) |
-| `dropped_frames` | input-queue drops (depth 1, best-effort; by design, must be visible) |
+| `dropped_frames` | cumulative input-queue drops (depth 1, best-effort; by design, must be visible). Read from the run/summary record, not per frame. Per-frame sequence numbers are `input_seq`. |
 | `n_frames` | non-warmup frames in the summary |
 | Provenance | checkpoint SHA256 (short), commit, date, config id |
 
@@ -203,7 +203,7 @@ End-to-end is node-internal (steady clock, publish minus receive). Inference-onl
 
 ### 6.2 Log format
 
-The contract is `LOGGING_SCHEMA.md`. Per-frame records, periodic resource samples, a token-map join file, and an optional summary block. Eval will recompute mean / p50 / p95 from the per-frame arrays and compare them to the summary; a mismatch is a blocker, not something to paper over.
+The contract is `LOGGING_SCHEMA.md` (reconciled with `ros2_ws` on `feat/ros2` @ `7c4746c`). Per-frame records, periodic resource samples, a token-map join file, and an optional summary block. `t_receive_ns` is the detector's receive time of the cloud (node-internal, consistent with `e2e_ms`). Run metadata `model` is the specific variant `pillar`/`voxel0075`/`voxel01` (a bare ROS `voxel` is rejected). With `model:=both`, detectors share one token map whose `run_id` is the launch id; the join is still exact `(header_stamp_sec, header_stamp_nsec)`. Eval will recompute mean / p50 / p95 from the per-frame arrays and compare them to the summary; a mismatch is a blocker, not something to paper over.
 
 ### 6.3 Empty table (no logs yet)
 
