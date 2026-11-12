@@ -213,7 +213,8 @@ translate, matching OpenPCDet `lidar_nusc_box_to_global`.
 `vehicle.stopped`; otherwise the most common class attribute). **Exception:**
 `barrier` and `traffic_cone` always get `""`. OpenPCDet's argmax over an
 all-zero histogram would emit an illegal attribute; Ricku's spec and the
-official eval only allow `""` for those two classes.
+official eval only allow `""` for those two classes. The sidecar records
+this as `"attribute_rule": "openpcdet_speed_0.2"`.
 
 ### Submission shape
 
@@ -236,11 +237,29 @@ official eval only allow `""` for those two classes.
 ```
 
 Every eval-set token has a key (empty list allowed; missing key is not).
-A sidecar `*.manifest.json` records config path, checkpoint SHA256,
-OpenPCDet commit, inference git commit, nsweeps, score threshold, split,
-machine, detector, precision, and a Pacific Time timestamp. Fake / format-check
-dumps keep official `meta` exact and mark fakery **only** in the sidecar
-(plus a obviously-fake token name).
+The submission JSON has **only** the official top-level keys `meta` and
+`results`. A sidecar `<stem>.manifest.json` records, at minimum:
+
+- `matrix_cell_id`, `model` (`pillar` / `voxel0075` / `voxel01`), `precision`
+- `config_path`, `checkpoint_sha256`, `openpcdet_commit`, `inference_git_commit`
+- `dump_score_threshold` (default **0.05**)
+- `head_score_threshold_override`: `{original, set_to}` when a CenterPoint
+  head exists (yaml `SCORE_THRESH` is 0.1; the dumper may lower it to the
+  dump threshold), or `null` on a stub / format-check sidecar
+- `nsweeps` (configured `MAX_SWEEPS`, default 10) and `n_real_sweeps`
+  (map of sample token → count of real, non-padded prior sweeps; not in
+  the submission JSON)
+- `attribute_rule` (`openpcdet_speed_0.2`)
+- `POINT_CLOUD_RANGE`, `voxel_or_pillar_size`
+- `dataset_version`, `eval_set`
+- `machine`: `{hostname, gpu_name, driver, cuda, torch}` (GPU fields are
+  `null` on a CPU-only box)
+- `timestamp_america_los_angeles`, `fake`, `format_check_only`
+
+Null is only acceptable on an explicitly fake / format-check sidecar for
+fields that cannot be known without a real run. Fake / format-check dumps
+keep official `meta` exact and mark fakery **only** in the sidecar (plus an
+obviously-fake token name).
 
 Format-only sample (no mini dataset, identity poses, `StubDetector`):
 `samples/format_check_submission.json`. The token
@@ -253,9 +272,20 @@ Format-only sample (no mini dataset, identity poses, `StubDetector`):
 2. **Frame** — dump applies lidar → ego → global; `predict()` stays LiDAR.
 3. **Score threshold** — official CenterPoint yaml uses `SCORE_THRESH: 0.1`;
    Ricku asked for a dump default of 0.05 so eval can sweep thresholds.
-   The dump post-filters at 0.05. For `CenterPointDetector`, the dumper also
-   *lowers the already-built head threshold* when it is higher than the
-   requested dump thresh, so boxes in `[0.05, 0.1)` are not silently dropped.
+   The dump post-filters at 0.05 (`dump_score_threshold`). For
+   `CenterPointDetector`, the dumper also *lowers the already-built head
+   threshold* when it is higher than the requested dump thresh, so boxes in
+   `[0.05, 0.1)` are not silently dropped. The sidecar records this as
+   `head_score_threshold_override: {original: 0.1, set_to: <value>}`.
    `predict()`'s default constructor is unchanged (yaml 0.1) for ROS.
 4. **Attributes** — not part of `predict()`; added only in the JSON.
+   Sidecar: `attribute_rule: openpcdet_speed_0.2`.
 5. **Class index vs name** — dump writes the name string.
+6. **Sweeps** — dump padding matches OpenPCDet `fill_trainval_infos`: always
+   `MAX_SWEEPS-1` priors, copying the keyframe if there are no previous
+   `sample_data` frames, otherwise repeating the last real sweep, then
+   asserting the length. `get_lidar_with_sweeps` takes all of that already-
+   padded list (`np.random.choice(n, n, replace=False)` is a permutation);
+   the dump consumes the list in stored order so the point *multiset* is
+   the same and the dump is deterministic. Per-sample `n_real_sweeps` is
+   logged in the sidecar, not in the submission JSON.
