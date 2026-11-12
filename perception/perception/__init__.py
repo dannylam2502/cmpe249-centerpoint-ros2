@@ -11,6 +11,13 @@ from .constants import (
 )
 from .stub import StubDetector
 from .sweeps import aggregate_sweeps, load_nuscenes_bin, load_nuscenes_lidar
+from .dump_nuscenes import (
+    FAKE_TOKEN_FORMAT_CHECK_TOKEN,
+    SensorPose,
+    assert_valid_submission,
+    boxes_lidar_to_global,
+    validate_submission,
+)
 
 # CenterPointDetector is imported lazily via __getattr__ so that
 # `from perception import StubDetector` stays numpy-only.
@@ -28,6 +35,11 @@ __all__ = [
     "aggregate_sweeps",
     "load_nuscenes_bin",
     "load_nuscenes_lidar",
+    "SensorPose",
+    "assert_valid_submission",
+    "boxes_lidar_to_global",
+    "validate_submission",
+    "FAKE_TOKEN_FORMAT_CHECK_TOKEN",
 ]
 
 
