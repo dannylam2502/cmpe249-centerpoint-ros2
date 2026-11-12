@@ -96,6 +96,11 @@ if ! have_cmd nvidia-smi; then
   die "nvidia-smi not found. CUDA-in-WSL is a platform step; this script will not install the driver."
 fi
 
+# Ubuntu's NVIDIA CUDA packages put nvcc in /usr/local/cuda/bin, which is
+# not on PATH for non-interactive shells (e.g. `wsl -- bash script.sh`).
+if ! have_cmd nvcc && [[ -x "${CUDA_HOME:-/usr/local/cuda}/bin/nvcc" ]]; then
+  export PATH="${CUDA_HOME:-/usr/local/cuda}/bin:${PATH}"
+fi
 if ! have_cmd nvcc; then
   die "nvcc not found. OpenPCDet's CUDA extensions need a CUDA toolkit in this distro (12.1 matches the wheels). This script will not install the toolkit."
 fi
@@ -131,7 +136,9 @@ done
 if ! "${PYTHON_BIN}" -c 'import sysconfig, pathlib; p=pathlib.Path(sysconfig.get_path("include"))/"Python.h"; raise SystemExit(0 if p.is_file() else 1)' 2>/dev/null; then
   need_apt+=(python3.10-dev)
 fi
-if ! "${PYTHON_BIN}" -c 'import venv' 2>/dev/null; then
+# `import venv` succeeds on stock Ubuntu even without python3.10-venv; the
+# missing piece is ensurepip, which `python3.10 -m venv` needs to seed pip.
+if ! "${PYTHON_BIN}" -c 'import venv, ensurepip' 2>/dev/null; then
   need_apt+=(python3.10-venv)
 fi
 if ! have_cmd ninja && ! have_cmd ninja-build; then
@@ -185,6 +192,11 @@ fi
 
 # --- venv + wheels ---------------------------------------------------------
 
+# A venv created while ensurepip was missing has bin/python but no pip.
+if [[ -x "${PCDET_VENV}/bin/python" ]] && ! "${PCDET_VENV}/bin/python" -m pip --version >/dev/null 2>&1; then
+  log "removing broken venv ${PCDET_VENV} (no pip)"
+  run rm -rf "${PCDET_VENV}"
+fi
 if [[ ! -x "${PCDET_VENV}/bin/python" ]]; then
   log "creating venv ${PCDET_VENV}"
   run mkdir -p "$(dirname "${PCDET_VENV}")"
