@@ -1,6 +1,6 @@
 # Latency and Resource Logging Schema
 
-**Status:** v1, agreed with Horse (pending freeze)  
+**Status:** v1 FROZEN Nov 12, 2026 (agreed with Horse; ROS side feat/ros2 @ 8697e97, eval side feat/eval @ 8c20a2e). Any change is a v1.1 bump.  
 **From:** Ricku (evaluation / experiments lead)  
 **Agreed with:** Horse (ROS 2 / systems lead), Thursday, Nov 12, 2026 (America/Los_Angeles)  
 **ROS side:** `ros2_ws` on `feat/ros2` @ `7c4746c` — this document is reconciled with that tree.  
@@ -43,7 +43,7 @@ Required unless noted.
 
 | Field | Type | Notes |
 |---|---|---|
-| `schema_version` | string | `"1.0"` (v1, agreed with Horse, pending freeze) |
+| `schema_version` | string | `"1.0"` (v1, frozen Nov 12, 2026) |
 | `record_type` | string | `"run"` (useful in JSONL) |
 | `run_id` | string | Unique id; a UUID or `{machine}_{model}_{precision}_{timestamp}` |
 | `model` | string | **Specific variant:** `pillar` / `voxel0075` / `voxel01`, filled from launch `eval_model`. A bare `voxel` is **rejected**. The ROS launch param itself stays `pillar`\|`voxel`. |

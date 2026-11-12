@@ -70,14 +70,14 @@ Required on a **real** matrix dump (null is only acceptable on an explicitly fak
 | Field | Meaning |
 |---|---|
 | `matrix_cell_id` | `A1`, `A2-mini`, `T3`, … |
-| `model` | `pillar` / `voxel0075` / `voxel01` |
+| `model` | `pillar` / `voxel0075` / `voxel01` (Cap's dump CLI currently rejects `voxel01` until its wrapper exists) |
 | `precision` | `fp32` / `fp16` |
 | `config_path` | OpenPCDet yaml actually used |
 | `checkpoint_sha256` | SHA-256 of the weight file actually loaded |
 | `openpcdet_commit` | Full hash of the OpenPCDet tree |
 | `inference_git_commit` | Full hash of the inference code |
 | `dump_score_threshold` | Effective threshold applied when writing the dump (**0.05** unless an ablation says otherwise) |
-| `head_score_threshold_override` | Head / NMS threshold actually used, or `null` if it was not overridden and equals the dump threshold — but still include the key |
+| `head_score_threshold_override` | Object `{original, set_to}`, always written when a real CenterPoint head is used; `null` only for stub or format-check dumps (per Cap, feat/perception @ c4da4a3). Always include the key |
 | `nsweeps` | Configured `MAX_SWEEPS` |
 | `n_real_sweeps` or per-sample log | Actual real (non-padded) prior sweeps, if available |
 | `attribute_rule` | `"openpcdet_speed_0.2"` |
