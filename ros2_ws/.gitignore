@@ -1,0 +1,28 @@
+# Colcon / Python
+build/
+install/
+log/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.colcon/
+
+# Generated / local
+*.bag
+*.bag.index
+*.mcap
+*.db3
+.vscode/
+.idea/
+
+# Datasets and weights (record URLs and hashes elsewhere; do not commit)
+*.pcd.bin
+*.pth
+*.onnx
+*.trt
+*.engine
+data/
+datasets/
+checkpoints/
