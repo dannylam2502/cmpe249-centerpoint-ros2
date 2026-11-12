@@ -223,10 +223,22 @@ if [[ "${need_torch}" -eq 1 ]]; then
   run "${VENV_PIP[@]}" install "torch==${TORCH_PIN}" "torchvision==${TORCHVISION_PIN}" --index-url "${TORCH_INDEX}"
 fi
 
-log "installing numpy 1.x and OpenPCDet Python deps"
-run "${VENV_PIP[@]}" install 'numpy>=1.23,<2' \
-  llvmlite numba tensorboardX easydict pyyaml scikit-image tqdm \
-  SharedArray opencv-python pyquaternion
+# numpy 1.23.5: OpenPCDet @233f849 still calls np.int (removed in numpy 1.24)
+# in BaseBEVBackbone when UPSAMPLE_STRIDES has a value < 1, which the Pillar
+# config uses. scikit-image 0.22+ needs numpy>=1.24, so cap it.
+# av2 + pandas: pcdet/datasets/__init__.py imports the Argoverse2 dataset
+# unconditionally. kornia 0.6.12: av2 pulls kornia 0.8.x, whose
+# quaternion_to_rotation_matrix fails torch.jit.script under torch 2.4
+# (pcdet argo2 so3.py scripts it at import time); 0.7.3 fails the same way.
+# nuscenes-devkit: mini/val iteration and the official DetectionEval.
+NUMPY_PIN="numpy==1.23.5"
+CONSTRAINTS="$(mktemp)"
+echo "${NUMPY_PIN}" > "${CONSTRAINTS}"
+log "installing ${NUMPY_PIN} and OpenPCDet Python deps"
+run "${VENV_PIP[@]}" install -c "${CONSTRAINTS}" "${NUMPY_PIN}" \
+  llvmlite numba tensorboardX easydict pyyaml 'scikit-image<0.22' tqdm \
+  SharedArray opencv-python pyquaternion \
+  av2 pandas 'kornia==0.6.12' nuscenes-devkit
 
 need_spconv=1
 if [[ "${DRY_RUN}" -eq 0 ]]; then
@@ -237,7 +249,7 @@ if [[ "${DRY_RUN}" -eq 0 ]]; then
 fi
 if [[ "${need_spconv}" -eq 1 ]]; then
   log "installing ${SPCONV_PIN} (PyPI wheel, not a source build)"
-  run "${VENV_PIP[@]}" install "${SPCONV_PIN}"
+  run "${VENV_PIP[@]}" install -c "${CONSTRAINTS}" "${SPCONV_PIN}"
 fi
 
 need_scatter=1
@@ -249,7 +261,7 @@ if [[ "${DRY_RUN}" -eq 0 ]]; then
 fi
 if [[ "${need_scatter}" -eq 1 ]]; then
   log "installing ${SCATTER_PIN} from ${SCATTER_FIND_LINKS}"
-  run "${VENV_PIP[@]}" install "${SCATTER_PIN}" -f "${SCATTER_FIND_LINKS}"
+  run "${VENV_PIP[@]}" install -c "${CONSTRAINTS}" "${SCATTER_PIN}" -f "${SCATTER_FIND_LINKS}"
 fi
 
 # --- OpenPCDet CUDA extensions --------------------------------------------
@@ -267,7 +279,7 @@ fi
 # perception package (stub + wrapper; safe to install without GPU tests)
 if [[ -f "${REPO_DIR}/pyproject.toml" ]]; then
   log "pip install -e '${REPO_DIR}[test]'"
-  run "${VENV_PIP[@]}" install -e "${REPO_DIR}[test]"
+  run "${VENV_PIP[@]}" install -c "${CONSTRAINTS}" -e "${REPO_DIR}[test]"
 fi
 
 # --- verify (skip the GPU asserts in dry-run) ------------------------------
@@ -293,8 +305,13 @@ import spconv
 print("spconv", spconv.__version__)
 import torch_scatter
 print("torch_scatter", torch_scatter.__version__)
+import pcdet.datasets  # imports argo2 (av2 + kornia torchscript)
 from pcdet.models import build_network
 print("pcdet.models.build_network ok", build_network)
+from pcdet.ops.iou3d_nms import iou3d_nms_cuda
+print("iou3d_nms_cuda ok")
+import numpy
+assert numpy.__version__ == "1.23.5", numpy.__version__
 PY
 
 if [[ -d "${CHECKPOINT_DIR}" && -f "${CHECKPOINT_DIR}/SHA256SUMS" ]]; then

@@ -118,3 +118,38 @@ run. `StubDetector` does not need any of this and is enough for ROS wiring.
 Do not accept nuScenes dataset terms to get these weights; they are public
 model zoos on Google Drive. See [CHECKPOINTS.md](CHECKPOINTS.md) for URLs,
 SHA256, and the official-vs-community note on the 0.075 voxel file.
+
+## Verified on the MSI (2026-11-12, America/Los_Angeles)
+
+`scripts/install_wsl.sh --install-build-deps` ran end to end in WSL2
+Ubuntu 22.04.5 (driver 610.47 / CUDA UMD 13.3, toolkit 12.6.85 at
+`/usr/local/cuda`, RTX 2070 sm_75) and its verify block passed. Full
+`pip freeze`: `results/pip_freeze_pcdet_venv_msi.txt` (box copy).
+
+What actually got installed, and what changed from the pins above:
+
+| Component | Installed | Note |
+|---|---|---|
+| torch / torchvision | 2.4.1+cu121 / 0.19.1+cu121 | As pinned. `torch.cuda.get_arch_list()` includes sm_75. |
+| spconv / cumm | spconv-cu121 2.3.8 / cumm-cu121 0.7.11 | As pinned. SubMConv3d + SparseConv3d forward on cuda OK (FP32 and autocast FP16). |
+| torch-scatter | 2.1.2+pt24cu121 | As pinned. |
+| OpenPCDet ops | built with nvcc 12.6 against torch cu121 | **No change needed.** torch's cpp_extension accepted 12.6 vs 12.1 (same major); it auto-targeted `compute_75/sm_75`. `TORCH_CUDA_ARCH_LIST` was not set. |
+| numpy | **1.23.5** (was `>=1.23,<2`) | OpenPCDet @233f849 `BaseBEVBackbone` calls `np.int` (removed in 1.24) when `UPSAMPLE_STRIDES` < 1, and the Pillar config hits that path. |
+| scikit-image | **0.21.0** (`<0.22`, new cap) | 0.25 needs numpy>=1.24. |
+| av2, pandas | 0.3.6, 2.3.3 (**new**) | `pcdet/datasets/__init__.py` imports the Argoverse2 dataset unconditionally. |
+| kornia | **0.6.12** (new pin) | av2 pulls 0.8.x; 0.8.2 and 0.7.3 both fail `torch.jit.script` under torch 2.4 when pcdet's argo2 `so3.py` is imported. |
+| nuscenes-devkit | 1.2.0 (**new**) | Split iteration for dumps and official `DetectionEval`. |
+| apt | `python3.10-venv`, `ninja-build` | `build-essential` and `python3.10-dev` were already present. |
+
+Script bugs fixed: `import venv` succeeded without `python3.10-venv`
+(ensurepip was missing), nvcc was not on PATH for `wsl -- bash script.sh`,
+and a pip-less venv from a failed run was reused.
+
+Data layout on the MSI: nuScenes mini + map expansion extracted on D: at
+`/mnt/d/datasets/nuscenes` (`samples/ sweeps/ maps/ v1.0-mini/`), symlinked
+as `~/cmpe249/third_party/OpenPCDet/data/nuscenes/v1.0-mini`. Checkpoints at
+`/mnt/d/cmpe249/checkpoints` (symlinked as `~/cmpe249/checkpoints`), SHA256
+verified. Code lives in the Linux fs at `~/cmpe249`. Reading 10-sweep
+frames from `/mnt/d` (drvfs) is slow (~1.7 s/frame on a cold read), so
+`scripts/bench_mini.py --preload` is the GPU-latency number; copy the data
+into the ext4 vhdx only if a live loop needs it.
