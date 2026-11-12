@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cmpe249-perception"
+version = "0.1.0"
+description = "CenterPoint inference API for the SJSU CMPE-249 CenterPoint + ROS 2 project (Option 1, no training)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+# Full OpenPCDet + CUDA stack is pinned in SETUP_WSL.md, not here.
+# The stub path (StubDetector, sweep helper, tests below) only needs numpy + pytest.
+test = ["pytest>=7.0"]
+
+[tool.setuptools.packages.find]
+include = ["perception*"]
+
+[tool.setuptools.package-data]
+perception = ["configs/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
