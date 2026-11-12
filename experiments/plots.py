@@ -171,6 +171,7 @@ def plot_per_class_ap(
     *,
     output: str | Path,
     placeholder: bool = True,
+    title: Optional[str] = None,
 ) -> Path:
     if series is None or placeholder:
         series = placeholder_per_class()
@@ -206,8 +207,10 @@ def plot_per_class_ap(
         ax.set_xlabel("Class")
         ax.set_ylim(0, 1)
         ax.legend(loc="best", fontsize=8)
-        ax.set_title("Per-class AP")
-    return _save_vector_pdf(fig, output, title=WATERMARK if placeholder else None)
+        ax.set_title(title or "Per-class AP")
+    return _save_vector_pdf(
+        fig, output, title=WATERMARK if placeholder else (title or "Per-class AP")
+    )
 
 
 def _save_vector_pdf(fig: Any, output: str | Path, *, title: str | None = None) -> Path:

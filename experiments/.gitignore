@@ -13,3 +13,7 @@ figures/*.svg
 results/**/metrics_details.json
 # Keep dummy/harness artifacts out of the default tree unless reviewed.
 results/_runs/
+
+# Official DetectionEval per-threshold details are large and not a deliverable table.
+runs/**/metrics_details.json
+runs/**/plots/
