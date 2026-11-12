@@ -7,26 +7,45 @@ Frame: **LIDAR_TOP / OpenPCDet unified normative frame** — x forward, y left,
 z up. All points, boxes, and velocities in this document are in that frame
 unless noted. Units: meters, radians, meters/second.
 
+On ROS 2 topics the `header.frame_id` is **`lidar_top`**, the ROS name for
+the nuScenes `LIDAR_TOP` sensor frame. Every outgoing detector message
+copies `header.stamp` and `header.frame_id` from the triggering
+`/lidar/points` cloud (do not hardcode a different id).
+
 ## Python API (what the node should call)
 
 ```python
-from perception import StubDetector, CenterPointDetector, load_nuscenes_lidar, LABEL_NAMES
+from perception import create_predictor, load_nuscenes_lidar, LABEL_NAMES
 
-# Until the GPU stack is up:
-det = StubDetector(model="pillar")          # numpy only
-# Then swap:
-# det = CenterPointDetector(model="pillar", ckpt=..., precision="fp32", device="cuda")
+# ROS entry point. model is 'pillar' | 'voxel0075' | 'voxel01' | 'stub'.
+# 'voxel01' raises NotImplementedError until after the Nov 15 go/no-go.
+# Pass checkpoint and config paths explicitly (no CHECKPOINT_DIR / packaged
+# defaults). Launch-style ckpt_pillar / cfg_pillar (and the voxel0075 /
+# voxel01 pairs) are accepted and preferred when they match model.
+det = create_predictor(
+    model="pillar",
+    precision="fp32",
+    device="cuda",
+    allow_stub=False,
+    ckpt_pillar=".../cbgs_dyn_pp_centerpoint.pth",
+    cfg_pillar=".../cbgs_dyn_pp_centerpoint.yaml",
+)
+# Bring-up only: create_predictor(..., allow_stub=True) or model="stub"
+# returns StubDetector. Do not use that path for a recorded eval.
 
 out = det.predict(points)  # points: np.ndarray[N, 5]
 # out["boxes"]       (M, 9) float32  x,y,z,dx,dy,dz,yaw,vx,vy
 # out["scores"]      (M,)   float32
 # out["labels"]      (M,)   int32    0-based index into out["label_names"]
-# out["label_names"] list of 10 nuScenes names (see table)
+# out["label_names"] list of 10 nuScenes names in the table below
 ```
 
-Constructor kwargs (`model`, `ckpt`, `precision`, `device`) are the same on
-the stub and the real detector so the node can switch with a launch param
-`model:=pillar|voxel` and `precision:=fp32|fp16`.
+`class_id` on `/detections` is the **name string**,
+`label_names[labels[i]]` (e.g. `"car"`). Do not publish `str(labels[i])`
+and do not interpret a color-table row order as class indices. The
+constructors `StubDetector` / `CenterPointDetector` keep the same
+`predict()` dict; `CenterPointDetector` still uses `model='pillar'|'voxel'`
+(`voxel` = 0.075) when called directly.
 
 Handoff sample (no GPU needed):
 
@@ -40,21 +59,27 @@ Handoff sample (no GPU needed):
 |---|---|
 | Topic | `/lidar/points` |
 | Type | `sensor_msgs/PointCloud2` |
-| `header.frame_id` | LiDAR frame, recommended `LIDAR_TOP` (must match detection headers) |
-| Fields, in order | `x, y, z, intensity, time_lag` — all `FLOAT32` (`datatype=7`), `count=1` |
-| Point step | 20 bytes (5 × 4). Packed, no padding |
+| `header.frame_id` | `lidar_top` (nuScenes `LIDAR_TOP`). Copied onto every outgoing header. |
+| Fields | `x, y, z, intensity, time_lag` — all `FLOAT32` (`datatype=7`), `count=1` |
+| Point step | 20 bytes (5 × 4) packed is preferred; the detector must use **field names and offsets**, not a fixed step |
 
-`time_lag` is seconds **behind** the keyframe (0 for the current sweep),
-matching OpenPCDet's `timestamp` feature. It is **not** a UNIX timestamp.
+Look up the five model fields **by name**. `time_lag` is seconds **behind**
+the current / keyframe sweep (0 for the current sweep), matching
+OpenPCDet's `timestamp` feature. It is **not** a UNIX timestamp and it is
+**not** the official bin's fifth column. Official LIDAR_TOP `.pcd.bin`
+files are `(x, y, z, intensity, ring)`. Drop `ring`, or carry it only as a
+*sixth* optional field. Never pass `ring` in as column 4 (a ring index
+would be accepted by shape and silently treated as time lag).
 
-The official nuScenes configs use **10 sweeps** (current + 9 previous
-LIDAR_TOP `sample_data`). The checkpoints expect that fifth channel to be
-populated. A live node that only forwards the current cloud should still
-publish five fields, with `time_lag = 0`, and should know accuracy
-(especially velocity) will drop. For offline bags / the publisher node,
-prefer `perception.sweeps.load_nuscenes_lidar(...)` (or the same transform
-math documented in that module) and publish the already-aggregated cloud
-as one `PointCloud2`.
+The official configs use **10 sweeps** (current + 9 previous LIDAR_TOP
+`sample_data`). The **publisher** (or bag prep), not the detector node,
+aggregates those sweeps into one `PointCloud2` already transformed into
+the current LiDAR frame. `predict()` takes that single `(N, 5)` array; it
+does not take a list of clouds. Reuse `perception.sweeps.load_nuscenes_lidar`
+/ `aggregate_sweeps`, including OpenPCDet-style padding of missing priors
+(`fill_trainval_infos`). A debug single-sweep publish (`time_lag = 0`
+only) is allowed when explicitly requested; accuracy, especially velocity,
+will drop and it is not zoo-comparable.
 
 If a cloud arrives with only `x,y,z` or `x,y,z,intensity`, the node should
 pad `intensity=0` and/or `time_lag=0` and log a warning rather than call
@@ -73,7 +98,9 @@ pad `intensity=0` and/or `time_lag=0` and log a warning rather than call
 | `yaw` | Heading about **z**, radians, OpenPCDet convention (angle of the box x-axis from LiDAR x). Quaternion for ROS: `qx=0, qy=0, qz=sin(yaw/2), qw=cos(yaw/2)` |
 | `vx,vy` | Velocity in the LiDAR frame, m/s. No `vz` is predicted; treat `vz = 0` |
 
-Scores are in `[0, 1]`. Labels are **0-based**:
+Scores are in `[0, 1]`. Labels are **0-based** indices into
+`label_names`, in this frozen OpenPCDet / `perception.constants.LABEL_NAMES`
+order (not the order of any RViz color table):
 
 | `labels[i]` | `label_names[i]` |
 |---:|---|
@@ -118,23 +145,25 @@ For each of the `M` predictions, append one `Detection3D`:
 `vision_msgs/Detection3D` has **no velocity field**. Do not hide `vx,vy` in
 the pose, covariance, `id`, or `class_id`.
 
-Publish a companion topic with the **same header stamp, frame_id, and
-order** as `/detections.detections`:
+Publish a companion topic with the **same header stamp, `frame_id`
+(`lidar_top`), and order** as `/detections.detections`:
 
 | | |
 |---|---|
 | Topic | `/detections/velocity` |
-| Type | `std_msgs/Float32MultiArray` |
-| Layout | `dim[0].label="detection"`, `size=M`; `dim[1].label="vx_vy"`, `size=2`; `data_offset=0` |
-| `data` | `[vx0, vy0, vx1, vy1, ..., vx_{M-1}, vy_{M-1}]` |
+| Type | `cmpe249_msgs/ObjectVelocityArray` (defined in `ros2_ws`, feat/ros2) |
+| Fields | `header`; `float32[] vx`; `float32[] vy` |
+| Rules | `len(vx) == len(vy) == len(detections)` always; index `i` is detection `i`; zeros if the velocity head is missing; published in the same callback as `/detections`. No `vz` and no angular velocity in v1. |
 
-If `M=0`, publish an empty array with the same header convention the node
-uses for empty `Detection3DArray` (still stamp the header).
+```
+# cmpe249_msgs/ObjectVelocityArray
+std_msgs/Header header     # MUST match /detections (stamp + frame_id)
+float32[] vx               # m/s in lidar_top
+float32[] vy
+```
 
-Preferred later (not required for Nov 19): a small custom message that
-pairs each `Detection3D` with `geometry_msgs/Vector3 linear` (`z=0`). Until
-that message exists and is shared with eval, the companion
-`Float32MultiArray` is the contract.
+If `M=0`, publish empty `vx` / `vy` arrays and still stamp the header.
+The earlier `std_msgs/Float32MultiArray` layout is withdrawn.
 
 ## `/detections/markers` — `visualization_msgs/MarkerArray`
 
@@ -157,7 +186,7 @@ required.
 
 | Topic | Type | Notes |
 |---|---|---|
-| `/perception/metrics` | `std_msgs/Float32` or a small custom msg | Per-frame **inference** latency in milliseconds, as the plan described. Define the exact unit in the ROS README when the node lands. |
+| `/perception/metrics` | `cmpe249_msgs/PerceptionMetrics` | Per-frame timing and counts from the detector. Stage stamps `t_*_ns` are `time.monotonic_ns()` in the **detector** process. Headline table column is node-internal `e2e_ms = (t_publish_ns - t_receive_ns) / 1e6`. `inference_ms` is also in the message (the original plan's inference latency). `sensor_to_publish_ms` is optional, same-host only, and is not a headline column. Header stamp and `frame_id` are copied from the input cloud. See Horse's `TOPIC_CONTRACT.md` §3.5 and `src/cmpe249_msgs/msg/PerceptionMetrics.msg`. |
 
 ## Empty and failure behavior
 
@@ -165,9 +194,11 @@ required.
   should still publish empty arrays (and a DeleteAll or empty MarkerArray)
   so RViz and the profiler do not stall on the last frame.
 - `CenterPointDetector` construction or CUDA errors should not crash the
-  process if the launch is in demo mode; log, publish empty, and/or fall
-  back to `StubDetector` only if a param explicitly allows it (never
-  silently mix stub boxes into a recorded eval).
+  process if the launch is in demo mode; log and publish empty.
+  `create_predictor(..., allow_stub=True)` (or `model='stub'`) is the only
+  way to get `StubDetector` from the factory. The default is
+  `allow_stub=False`, which raises. Never silently mix stub boxes into a
+  recorded eval.
 
 ## Eval dump (official nuScenes submission JSON)
 
