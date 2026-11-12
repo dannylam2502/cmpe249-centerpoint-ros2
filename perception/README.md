@@ -31,6 +31,8 @@ out = StubDetector().predict(points)
 ROS mapping, velocity (Detection3D has no velocity field), and PointCloud2
 layout: **[IO_SPEC.md](IO_SPEC.md)**.
 
+Eval submission JSON (global frame, nuScenes wlh size order): `python scripts/dump_submission.py --format-check` writes `samples/format_check_submission.json`. Real splits: see IO_SPEC.md and `scripts/dump_submission.py --help`. This package will not download nuScenes or accept dataset terms.
+
 ## Real CenterPoint (needs the MSI WSL GPU stack)
 
 ```python

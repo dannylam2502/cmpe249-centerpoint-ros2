@@ -168,3 +168,94 @@ required.
   process if the launch is in demo mode; log, publish empty, and/or fall
   back to `StubDetector` only if a param explicitly allows it (never
   silently mix stub boxes into a recorded eval).
+
+## Eval dump (official nuScenes submission JSON)
+
+The ROS topics above stay in the **LiDAR** frame with OpenPCDet size order.
+Eval (Ricku, `PREDICTION_DUMP_FORMAT.md`) scores a **global-frame** JSON with
+official `DetectionEval`. Do not hand eval a LiDAR-frame `predict()` dict.
+
+`perception.dump_nuscenes` and `scripts/dump_submission.py` perform the
+conversion. CLI: `python scripts/dump_submission.py --dataroot ...` (needs
+nuScenes on disk) or `--format-check` (no dataset).
+
+### `predict()` (LiDAR / OpenPCDet) vs submission (global / nuScenes)
+
+| | `predict()` / ROS | Official submission JSON |
+|---|---|---|
+| Frame | LIDAR_TOP (x forward, y left, z up) | **global** |
+| Size | `(dx, dy, dz)` = **(length, width, height)** | `size` = **`[width, length, height]`** (nuScenes wlh) |
+| Heading | yaw about z, radians | unit quaternion `[w, x, y, z]` in the global frame |
+| Velocity | `[vx, vy]` in the LiDAR frame (`vz` is not predicted) | `[vx, vy]` in the **global** frame (`vz` is set to 0, then the 3-vector is rotated with the box, then `vz` is dropped) |
+| Class | 0-based `labels` into `label_names` | `detection_name` string (same ten names) |
+| Score | `scores[i]` in `[0, 1]` | `detection_score`; dump default thresh **0.05**, then cap **500** per sample by score |
+| Attribute | not in `predict()` | `attribute_name` (see below) |
+
+**wlh swap, verified against OpenPCDet `nuscenes_utils.py`:** loading does
+`wlh[:, [1, 0, 2]]` (w,l,h → l,w,h = dx,dy,dz). Dumping does
+`boxes3d[k, [4, 3, 5]]` (dy, dx, dz = w, l, h). So
+
+```
+submission.size = [predict.dy, predict.dx, predict.dz]
+```
+
+Swapping this pair would systematically break mASE / NDS. ROS
+`Detection3D.bbox.size` is **not** swapped; it stays `(dx, dy, dz)`.
+
+**Yaw:** `Quaternion(axis=[0,0,1], radians=yaw)` (same as the ROS
+`qz=sin(yaw/2), qw=cos(yaw/2)`), then composed with `calibrated_sensor`
+(LiDAR → ego) and `ego_pose` (ego → global) in that order: rotate, then
+translate, matching OpenPCDet `lidar_nusc_box_to_global`.
+
+**Attributes** follow OpenPCDet `transform_det_annos_to_nusc_annos`
+(speed > 0.2 m/s in the global frame → `vehicle.moving` /
+`cycle.with_rider`; slow pedestrian → `pedestrian.standing`; slow bus →
+`vehicle.stopped`; otherwise the most common class attribute). **Exception:**
+`barrier` and `traffic_cone` always get `""`. OpenPCDet's argmax over an
+all-zero histogram would emit an illegal attribute; Ricku's spec and the
+official eval only allow `""` for those two classes.
+
+### Submission shape
+
+```json
+{
+  "meta": {
+    "use_camera": false,
+    "use_lidar": true,
+    "use_radar": false,
+    "use_map": false,
+    "use_external": false
+  },
+  "results": {
+    "<sample_token>": [ { "sample_token": "...", "translation": [x,y,z],
+      "size": [w,l,h], "rotation": [w,x,y,z], "velocity": [vx,vy],
+      "detection_name": "car", "detection_score": 0.9,
+      "attribute_name": "vehicle.moving" } ]
+  }
+}
+```
+
+Every eval-set token has a key (empty list allowed; missing key is not).
+A sidecar `*.manifest.json` records config path, checkpoint SHA256,
+OpenPCDet commit, inference git commit, nsweeps, score threshold, split,
+machine, detector, precision, and a Pacific Time timestamp. Fake / format-check
+dumps keep official `meta` exact and mark fakery **only** in the sidecar
+(plus a obviously-fake token name).
+
+Format-only sample (no mini dataset, identity poses, `StubDetector`):
+`samples/format_check_submission.json`. The token
+`FAKE_TOKEN_FORMAT_CHECK_ONLY` is not in any official split;
+`DetectionEval` will reject it. That is expected.
+
+### Clashes with `predict()` (resolved in the dump, not by changing the API)
+
+1. **Size order** — resolved by the wlh swap in the dump only.
+2. **Frame** — dump applies lidar → ego → global; `predict()` stays LiDAR.
+3. **Score threshold** — official CenterPoint yaml uses `SCORE_THRESH: 0.1`;
+   Ricku asked for a dump default of 0.05 so eval can sweep thresholds.
+   The dump post-filters at 0.05. For `CenterPointDetector`, the dumper also
+   *lowers the already-built head threshold* when it is higher than the
+   requested dump thresh, so boxes in `[0.05, 0.1)` are not silently dropped.
+   `predict()`'s default constructor is unchanged (yaml 0.1) for ROS.
+4. **Attributes** — not part of `predict()`; added only in the JSON.
+5. **Class index vs name** — dump writes the name string.
