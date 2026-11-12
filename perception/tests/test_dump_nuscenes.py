@@ -9,21 +9,33 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from perception.constants import MAX_SWEEPS
 from perception.dump_nuscenes import (
     ALLOWED_ATTRIBUTES,
+    ATTRIBUTE_RULE,
     DEFAULT_SCORE_THRESH,
     DETECTION_NAMES,
     FAKE_TOKEN_FORMAT_CHECK_TOKEN,
     MAX_BOXES_PER_SAMPLE,
+    MACHINE_BLOCK_KEYS,
     OFFICIAL_META,
+    REQUIRED_MANIFEST_KEYS,
+    REQUIRED_REAL_NONNULL,
+    YAML_HEAD_SCORE_THRESH,
     SensorPose,
+    apply_head_score_threshold_override,
+    assert_valid_manifest,
     assert_valid_submission,
     attribute_for_box,
     boxes_lidar_to_global,
+    build_manifest,
     build_submission,
     format_check_submission_from_stub,
+    machine_info,
     openpcdet_lwh_to_nuscenes_wlh,
+    pad_prior_sweeps,
     predict_boxes_to_nusc_annos,
+    validate_manifest,
     validate_submission,
     yaw_to_quat_wxyz,
 )
@@ -234,8 +246,16 @@ def test_format_check_builder_and_checked_in_sample():
     submission, manifest = format_check_submission_from_stub(points)
     assert manifest["format_check_only"] is True
     assert manifest["fake"] is True
+    assert manifest["dump_score_threshold"] == DEFAULT_SCORE_THRESH == 0.05
+    assert manifest["head_score_threshold_override"] is None
+    assert manifest["attribute_rule"] == ATTRIBUTE_RULE
+    assert manifest["nsweeps"] == MAX_SWEEPS == 10
+    assert manifest["n_real_sweeps"] == {FAKE_TOKEN_FORMAT_CHECK_TOKEN: 0}
+    assert set(manifest["machine"]) >= set(MACHINE_BLOCK_KEYS)
+    assert_valid_manifest(manifest, real=False)
     assert FAKE_TOKEN_FORMAT_CHECK_TOKEN in submission["results"]
     assert submission["meta"] == OFFICIAL_META
+    assert set(submission.keys()) == {"meta", "results"}
     assert "format_check_only" not in submission["meta"]
     assert "harness" not in submission  # official object only; fake mark is in the sidecar
     assert_valid_submission(submission, required_tokens=[FAKE_TOKEN_FORMAT_CHECK_TOKEN])
@@ -262,7 +282,15 @@ def test_format_check_builder_and_checked_in_sample():
     assert on_disk["results"] == submission["results"]
     assert on_disk["meta"] == OFFICIAL_META
     assert on_disk_man["format_check_only"] is True
+    assert on_disk_man["dump_score_threshold"] == 0.05
+    assert on_disk_man["attribute_rule"] == ATTRIBUTE_RULE
+    assert on_disk_man["nsweeps"] == 10
+    assert on_disk_man["n_real_sweeps"] == {FAKE_TOKEN_FORMAT_CHECK_TOKEN: 0}
+    assert on_disk_man["head_score_threshold_override"] is None
+    assert isinstance(on_disk_man["machine"], dict)
     assert "FAKE_TOKEN" in on_disk_man["note"] or "not in any" in on_disk_man["note"]
+    # Timestamp and git hash change when we regenerate; results must stay in sync.
+    assert_valid_manifest(on_disk_man, real=False)
 
 
 def test_detection_names_cover_official_set():
@@ -273,3 +301,176 @@ def test_detection_names_cover_official_set():
     for name in DETECTION_NAMES:
         assert name in ALLOWED_ATTRIBUTES
     assert ALLOWED_ATTRIBUTES["barrier"] == frozenset({""})
+
+
+
+# ---------------------------------------------------------------------------
+# Sweep padding (OpenPCDet fill_trainval_infos) and manifest keys
+# ---------------------------------------------------------------------------
+
+
+def test_pad_prior_sweeps_no_real_copies_keyframe():
+    """No prev frames: pad with the keyframe, then repeat it to MAX_SWEEPS-1."""
+    key = {"id": "key", "time_lag": 0.0}
+    padded, n_real = pad_prior_sweeps([], key, max_sweeps=10)
+    assert n_real == 0
+    assert len(padded) == 9
+    assert padded == [key] * 9
+
+
+def test_pad_prior_sweeps_repeats_last_real():
+    real = [{"id": "s1"}, {"id": "s2"}]
+    padded, n_real = pad_prior_sweeps(real, {"id": "key"}, max_sweeps=10)
+    assert n_real == 2
+    assert len(padded) == 9
+    assert padded[:2] == real
+    assert padded[2:] == [{"id": "s2"}] * 7
+
+
+def test_pad_prior_sweeps_exactly_needed_is_a_no_op():
+    real = [{"id": i} for i in range(9)]
+    padded, n_real = pad_prior_sweeps(real, {"id": "key"}, max_sweeps=10)
+    assert n_real == 9
+    assert padded == real
+
+
+def test_pad_prior_sweeps_truncates_to_needed():
+    real = [{"id": i} for i in range(12)]
+    padded, n_real = pad_prior_sweeps(real, {"id": "key"}, max_sweeps=10)
+    assert n_real == 9
+    assert padded == real[:9]
+
+
+def test_pad_prior_sweeps_max_sweeps_one_is_empty():
+    padded, n_real = pad_prior_sweeps([{"id": "s1"}], {"id": "key"}, max_sweeps=1)
+    assert padded == []
+    assert n_real == 0
+
+
+def test_pad_prior_sweeps_rejects_invalid_max():
+    with pytest.raises(ValueError, match="max_sweeps"):
+        pad_prior_sweeps([], {"id": "key"}, max_sweeps=0)
+
+
+def test_head_override_lowers_yaml_thresh_to_dump_thresh():
+    class _Head:
+        def __init__(self):
+            self.model_cfg = {"POST_PROCESSING": {"SCORE_THRESH": YAML_HEAD_SCORE_THRESH}}
+
+    class _Det:
+        def __init__(self):
+            self._net = type("N", (), {"dense_head": _Head()})()
+
+    det = _Det()
+    out = apply_head_score_threshold_override(det, DEFAULT_SCORE_THRESH)
+    assert out == {"original": 0.1, "set_to": 0.05}
+    assert det._net.dense_head.model_cfg["POST_PROCESSING"]["SCORE_THRESH"] == 0.05
+
+
+def test_head_override_none_for_stub():
+    assert apply_head_score_threshold_override(StubDetector(), 0.05) is None
+
+
+def test_head_override_disabled_records_original():
+    class _Head:
+        def __init__(self):
+            self.model_cfg = {"POST_PROCESSING": {"SCORE_THRESH": 0.1}}
+
+    class _Det:
+        def __init__(self):
+            self._net = type("N", (), {"dense_head": _Head()})()
+
+    det = _Det()
+    out = apply_head_score_threshold_override(det, 0.05, enabled=False)
+    assert out == {"original": 0.1, "set_to": 0.1}
+    assert det._net.dense_head.model_cfg["POST_PROCESSING"]["SCORE_THRESH"] == 0.1
+
+
+def _complete_real_manifest(**overrides):
+    base = {
+        "schema": "cmpe249-perception-dump-manifest/v1",
+        "timestamp_america_los_angeles": "2026-11-12 12:00:00 PST",
+        "format_check_only": False,
+        "fake": False,
+        "matrix_cell_id": "A1-mini",
+        "model": "pillar",
+        "precision": "fp32",
+        "config_path": "cbgs_dyn_pp_centerpoint.yaml",
+        "checkpoint_sha256": "a" * 64,
+        "openpcdet_commit": "233f849829b6ac19afb8af8837a0246890908755",
+        "inference_git_commit": "b" * 40,
+        "dump_score_threshold": 0.05,
+        "head_score_threshold_override": {"original": 0.1, "set_to": 0.05},
+        "nsweeps": 10,
+        "n_real_sweeps": {"tok-a": 3, "tok-b": 9},
+        "attribute_rule": ATTRIBUTE_RULE,
+        "POINT_CLOUD_RANGE": [-51.2, -51.2, -5.0, 51.2, 51.2, 3.0],
+        "voxel_or_pillar_size": [0.2, 0.2, 8.0],
+        "dataset_version": "v1.0-mini",
+        "eval_set": "mini_val",
+        "machine": machine_info(hostname="test-host"),
+    }
+    base.update(overrides)
+    return base
+
+
+def test_validate_manifest_accepts_complete_real_and_rejects_gaps():
+    good = _complete_real_manifest()
+    assert validate_manifest(good, real=True) == []
+    assert_valid_manifest(good, real=True)
+
+    missing_cell = dict(good)
+    missing_cell["matrix_cell_id"] = None
+    errs = validate_manifest(missing_cell, real=True)
+    assert any("matrix_cell_id" in e for e in errs)
+
+    missing_key = dict(good)
+    del missing_key["dump_score_threshold"]
+    errs = validate_manifest(missing_key, real=True)
+    assert any("dump_score_threshold" in e for e in errs)
+
+    string_machine = dict(good)
+    string_machine["machine"] = "just-a-hostname"
+    errs = validate_manifest(string_machine, real=True)
+    assert any("machine must be an object" in e for e in errs)
+
+    bad_override = dict(good)
+    bad_override["head_score_threshold_override"] = 0.1
+    errs = validate_manifest(bad_override, real=True)
+    assert any("head_score_threshold_override" in e for e in errs)
+
+    null_override = dict(good)
+    null_override["head_score_threshold_override"] = None
+    errs = validate_manifest(null_override, real=True)
+    assert any("head_score_threshold_override" in e for e in errs)
+
+    bad_attr = dict(good)
+    bad_attr["attribute_rule"] = "something_else"
+    errs = validate_manifest(bad_attr, real=True)
+    assert any("attribute_rule" in e for e in errs)
+
+    # Format-check may leave cell / ckpt / range null, but must still have the keys.
+    fmt = format_check_submission_from_stub()[1]
+    assert set(REQUIRED_MANIFEST_KEYS) <= set(fmt)
+    assert validate_manifest(fmt, real=False) == []
+    # And must not pass as a real dump.
+    assert validate_manifest(fmt, real=True)
+
+
+def test_machine_info_has_required_keys():
+    info = machine_info(hostname="box-test")
+    assert set(info) >= set(MACHINE_BLOCK_KEYS)
+    assert info["hostname"] == "box-test"
+
+
+def test_required_real_keys_are_documented():
+    # Sanity: the required-real set is a subset of the key list, plus
+    # head_score_threshold_override is required-as-a-key everywhere (null OK
+    # only on format-check).
+    assert "head_score_threshold_override" in REQUIRED_MANIFEST_KEYS
+    assert "dump_score_threshold" in REQUIRED_MANIFEST_KEYS
+    assert "attribute_rule" in REQUIRED_MANIFEST_KEYS
+    assert "n_real_sweeps" in REQUIRED_MANIFEST_KEYS
+    assert "checkpoint_sha256" in REQUIRED_REAL_NONNULL
+    assert "config_path" in REQUIRED_REAL_NONNULL
+    assert "matrix_cell_id" in REQUIRED_REAL_NONNULL
