@@ -10,6 +10,7 @@ from .constants import (
     POINT_FEATURE_DIM,
 )
 from .stub import StubDetector
+from .factory import SUPPORTED_MODELS, create_predictor
 from .sweeps import aggregate_sweeps, load_nuscenes_bin, load_nuscenes_lidar
 from .dump_nuscenes import (
     FAKE_TOKEN_FORMAT_CHECK_TOKEN,
@@ -26,6 +27,8 @@ __all__ = [
     "BOX_COLUMNS",
     "BOX_DIM",
     "CenterPointDetector",
+    "SUPPORTED_MODELS",
+    "create_predictor",
     "LABEL_NAMES",
     "MAX_SWEEPS",
     "OPENPCDET_COMMIT",
