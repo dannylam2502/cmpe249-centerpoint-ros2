@@ -1,0 +1,14 @@
+{
+  "_template": true,
+  "_label": "PLACEHOLDER: no real data",
+  "record_type": "resource",
+  "run_id": "PLACEHOLDER-no-real-data",
+  "t_wall": null,
+  "t_mono_ns": null,
+  "cpu_percent": null,
+  "gpu_util_percent": null,
+  "gpu_mem_mb": null,
+  "host_ram_mb": null,
+  "tool": null,
+  "gpu_index": null
+}

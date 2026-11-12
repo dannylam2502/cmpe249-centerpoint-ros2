@@ -1,0 +1,9 @@
+# Isolated eval venv only (Python 3.12). Do not install into the shared
+# /workspace/cmpe249/venv (Python 3.13). nuscenes-devkit 1.2.0 pins numpy<2
+# and is tested on 3.9 / 3.12; it does not install cleanly on 3.13.
+nuscenes-devkit==1.2.0
+matplotlib>=3.8
+numpy>=1.22,<2
+pytest>=8
+pyyaml>=6
+pyquaternion>=0.9.9

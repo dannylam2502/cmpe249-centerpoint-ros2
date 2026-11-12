@@ -1,0 +1,1 @@
+schema_version,record_type,run_id,model,precision,machine.id,machine.hostname,machine.gpu_name,machine.gpu_mem_total_mb,machine.cpu_model,machine.host_ram_total_mb,git_commit,git_dirty,checkpoint_sha256,ros_rate_hz,warmup_frames_excluded,batch_size,topic_in,topic_out,clock.duration,clock.wall,clock.api,tools.gpu,tools.cpu_ram,started_at,finished_at,notes

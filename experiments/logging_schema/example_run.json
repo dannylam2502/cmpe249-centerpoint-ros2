@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0-draft",
+  "record_type": "run",
+  "run_id": "PLACEHOLDER-no-real-data",
+  "model": "pillar",
+  "precision": "fp32",
+  "machine": {
+    "id": "PLACEHOLDER",
+    "hostname": "PLACEHOLDER",
+    "gpu_name": null,
+    "gpu_mem_total_mb": null,
+    "cpu_model": null,
+    "host_ram_total_mb": null
+  },
+  "git_commit": null,
+  "git_dirty": null,
+  "config": {
+    "score_threshold": null,
+    "nsweeps": null,
+    "point_cloud_range": null,
+    "launch_file": null,
+    "node_name": null
+  },
+  "checkpoint_sha256": null,
+  "ros_rate_hz": null,
+  "warmup_frames_excluded": 0,
+  "batch_size": 1,
+  "topic_in": "/lidar/points",
+  "topic_out": "/detections",
+  "clock": {
+    "duration": "steady",
+    "wall": "system/utc",
+    "api": null
+  },
+  "tools": {
+    "gpu": null,
+    "cpu_ram": null
+  },
+  "started_at": null,
+  "finished_at": null,
+  "notes": "PLACEHOLDER: no real data. Template for Horse (ROS 2 lead). Not a measured run.",
+  "frames": [],
+  "resource_samples": [],
+  "summary": {
+    "n_frames_total": null,
+    "n_frames_warmup": null,
+    "n_frames": null,
+    "e2e_mean_ms": null,
+    "e2e_p50_ms": null,
+    "e2e_p95_ms": null,
+    "inference_mean_ms": null,
+    "inference_p50_ms": null,
+    "inference_p95_ms": null,
+    "cpu_percent_mean": null,
+    "gpu_util_percent_mean": null,
+    "gpu_mem_mb_peak": null,
+    "host_ram_mb_peak": null
+  }
+}
