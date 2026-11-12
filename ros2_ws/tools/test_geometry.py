@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import array
 import math
 import sys
 from pathlib import Path
@@ -62,6 +63,10 @@ def test_pack_unpack_roundtrip():
     rng = np.random.default_rng(1)
     pts = rng.normal(size=(17, 5)).astype(np.float32)
     fields, data, step = pack_points(pts)
+    if not (isinstance(data, array.array) and data.typecode == "B"):
+        raise AssertionError(f"pack_points must return array.array('B'), got {type(data)}")
+    if bytes(data) != np.ascontiguousarray(pts, dtype=np.float32).tobytes():
+        raise AssertionError("packed bytes must match C-contiguous (N,5) float32")
     names = [name for name, *_ in fields]
     if names != ["x", "y", "z", "intensity", "time_lag"]:
         raise AssertionError(f"5-col fields must be time_lag, not ring: {names}")

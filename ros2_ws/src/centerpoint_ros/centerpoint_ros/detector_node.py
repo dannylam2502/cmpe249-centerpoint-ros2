@@ -125,6 +125,7 @@ class CenterPointNode(Node):
         self._frame_info: OrderedDict[tuple[int, int], LidarFrameInfo] = OrderedDict()
         self._last_seq: int | None = None
         self._dropped_frames = 0
+        self._n_cloud = 0
 
         self._det_pub = self.create_publisher(Detection3DArray, "detections", DETECTIONS_QOS)
         self._vel_pub = self.create_publisher(
@@ -170,6 +171,13 @@ class CenterPointNode(Node):
             self.get_logger().error(f"Could not unpack PointCloud2: {exc}")
             return
         t_pre_end = time.monotonic_ns()
+        if self._n_cloud < 12:
+            unpack_ms = (t_pre_end - t_pre_start) / 1e6
+            self.get_logger().info(
+                f"detector unpack_ms={unpack_ms:.2f} n_points={points.shape[0]} "
+                f"data_type={type(cloud.data).__name__}"
+            )
+        self._n_cloud += 1
 
         t_inf_start = time.monotonic_ns()
         try:
@@ -266,7 +274,9 @@ class CenterPointNode(Node):
         fields = [
             (f.name, int(f.offset), int(f.datatype), int(f.count)) for f in cloud.fields
         ]
-        data = bytes(cloud.data)
+        # Prefer the original buffer (typically array.array('B')); bytes()
+        # would copy a multi-megabyte cloud for no benefit.
+        data = cloud.data
         points, flags = unpack_for_predictor(
             data, cloud.point_step, cloud.width, cloud.height, fields
         )

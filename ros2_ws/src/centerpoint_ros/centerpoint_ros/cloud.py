@@ -12,7 +12,7 @@ PREDICTOR_FIELDS = ("x", "y", "z", "intensity", "time_lag")
 
 
 def unpack_points(
-    data: bytes,
+    data,
     point_step: int,
     width: int,
     height: int,
@@ -48,7 +48,7 @@ def unpack_points(
 
 
 def unpack_named(
-    data: bytes,
+    data,
     point_step: int,
     width: int,
     height: int,
@@ -72,7 +72,7 @@ def unpack_named(
 
 
 def unpack_for_predictor(
-    data: bytes,
+    data,
     point_step: int,
     width: int,
     height: int,

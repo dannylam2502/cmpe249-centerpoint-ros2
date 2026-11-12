@@ -42,6 +42,16 @@ source /opt/ros/humble/setup.bash
 
 nuScenes-mini should sit at a path you pass as `data_root` (the directory that contains `v1.0-mini/` and `samples/LIDAR_TOP/`). Do not commit the dataset.
 
+On WSL2, prefer an **ext4** copy under the Linux filesystem, not `/mnt/d` (9p). After checking free space on `/home`, rsync only the trees the publisher needs and leave `/mnt/d` untouched:
+
+```bash
+rsync -a /mnt/d/datasets/nuscenes/samples/LIDAR_TOP/ /home/quoc/data/nuscenes/samples/LIDAR_TOP/
+rsync -a /mnt/d/datasets/nuscenes/sweeps/LIDAR_TOP/  /home/quoc/data/nuscenes/sweeps/LIDAR_TOP/
+rsync -a /mnt/d/datasets/nuscenes/v1.0-mini/         /home/quoc/data/nuscenes/v1.0-mini/
+```
+
+Then pass `data_root:=/home/quoc/data/nuscenes`.
+
 ## Build
 
 ```bash
@@ -184,3 +194,13 @@ ros2 launch cmpe249_bringup centerpoint.launch.py \
 ```
 
 For the voxel 0.075 model use `model:=voxel`, `eval_model:=voxel0075`, `ckpt_voxel0075:=...`, and `cfg_voxel0075:=...`.
+
+## Publisher rate and per-stage timing
+
+The publisher logs `stage_ms` (`stack`, `pack`, `assign`, `publish`, `total`) and `achieved_hz` versus the requested `rate` on the first 12 frames and every 25th frame after that, plus a shutdown summary. It will not claim to hold 2 Hz keyframes (or 20 Hz all-sweeps) if the callback is slower than the timer; if the target is missed, a warning records the measured rate.
+
+Humble's generated `sensor_msgs/PointCloud2.data` setter only short-circuits for `array.array('B')`. Assigning `bytes` walks every element under `__debug__` (~450–650 ms for a ~5.4 MiB 10-sweep cloud) and was the main reason a 2 Hz timer could not be held. The publisher packs a C-contiguous `(N, 5)` float32 array into `array.array('B')` and assigns that.
+
+## RViz SIGINT core dump (upstream)
+
+Stopping RViz with SIGINT (`Ctrl-C` on a launch that includes `rviz2`, or `timeout -s INT`) can print `failed to create guard condition: the given context is not valid, at ./src/rcl/guard_condition.c` and then core-dump. This comes from upstream Humble `rviz2` / `rclcpp` context teardown, not from `cmpe249_bringup` or our nodes. Close the RViz window first, or stop RViz separately, if you want to avoid the dump. The launch file does not try to paper over it.

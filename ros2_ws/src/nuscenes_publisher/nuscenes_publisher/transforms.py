@@ -70,11 +70,12 @@ def lidar_to_lidar_transform(
 
 
 def apply_transform(points_xyz: np.ndarray, matrix: np.ndarray) -> np.ndarray:
-    """Apply a 4x4 transform to (N, 3) points."""
+    """Apply a 4x4 transform to (N, 3) points (one 3x3 matmul + translation)."""
     tm = np.asarray(matrix, dtype=np.float64)
     if tm.shape != (4, 4):
         raise ValueError(f"transform must be (4, 4), got {tm.shape}")
     xyz = np.asarray(points_xyz, dtype=np.float64)
-    ones = np.ones((xyz.shape[0], 1), dtype=np.float64)
-    out = (tm @ np.concatenate([xyz, ones], axis=1).T).T[:, :3]
+    if xyz.ndim != 2 or xyz.shape[1] != 3:
+        raise ValueError(f"points must be (N, 3), got {xyz.shape}")
+    out = xyz @ tm[:3, :3].T + tm[:3, 3]
     return out.astype(np.float32)

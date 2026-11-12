@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import array
+import time
 from pathlib import Path
 
 import numpy as np
@@ -81,6 +83,14 @@ class NuScenesPublisher(Node):
         self._seq = 0
         self._token_log: TokenLog | None = None
         self._run_id = ""
+        self._t_first_pub: float | None = None
+        self._t_last_pub: float | None = None
+        self._n_pub = 0
+        self._sum_stack = 0.0
+        self._sum_pack = 0.0
+        self._sum_assign = 0.0
+        self._sum_publish = 0.0
+        self._sum_total = 0.0
 
         if self.get_parameter("publish_static_tf").get_parameter_value().bool_value:
             self._tf = StaticTransformBroadcaster(self)
@@ -142,6 +152,7 @@ class NuScenesPublisher(Node):
             )
 
         rate = self.get_parameter("rate").get_parameter_value().double_value
+        self._target_hz = float(rate)
         if rate <= 0.0:
             raise ValueError(f"rate must be positive, got {rate}")
         period = 1.0 / rate
@@ -195,10 +206,12 @@ class NuScenesPublisher(Node):
         self.get_logger().info(f"Writing token map to {path}")
 
     def _on_timer(self) -> None:
+        t_cb0 = time.perf_counter()
         sample_token = ""
         sample_data_token = ""
         is_key_frame = False
         n_real_sweeps = 0
+        t_stack = 0.0
         if self._synthetic:
             points = make_synthetic_cloud(self._tick)
             dataset_us = None
@@ -215,6 +228,7 @@ class NuScenesPublisher(Node):
             frame = self._frames[self._index]
             self._index += 1
             try:
+                t0 = time.perf_counter()
                 if self._catalog is not None:
                     points, n_real_sweeps = self._catalog.stacked_points(
                         frame, self._nsweeps
@@ -223,6 +237,7 @@ class NuScenesPublisher(Node):
                     xyzi = load_nuscenes_bin(str(frame.path))
                     lag = np.zeros((xyzi.shape[0], 1), dtype=np.float32)
                     points = np.concatenate([xyzi, lag], axis=1)
+                t_stack = time.perf_counter() - t0
             except (OSError, ValueError, KeyError) as exc:
                 self.get_logger().error(
                     f"Failed to stack/read sweeps for {frame.path}: {exc}"
@@ -246,9 +261,15 @@ class NuScenesPublisher(Node):
         info.synthetic = self._synthetic
         info.n_real_sweeps = int(n_real_sweeps)
         # Publish frame_info first so the detector cache is more likely ready.
+        t0 = time.perf_counter()
         self._info_pub.publish(info)
-        msg = self._to_pointcloud2(points, stamp)
+        t_info = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        msg, t_pack, t_assign = self._to_pointcloud2(points, stamp)
+        t_msg = time.perf_counter() - t0
+        t0 = time.perf_counter()
         self._pub.publish(msg)
+        t_pub = time.perf_counter() - t0
         if self._token_log is not None:
             self._token_log.write(
                 token_record(
@@ -258,10 +279,43 @@ class NuScenesPublisher(Node):
                     sample_token=None if self._synthetic else sample_token,
                 )
             )
-        if self._tick % 25 == 0:
+        if self._catalog is not None and self._frames:
+            if self._index < len(self._frames):
+                nxt = self._frames[self._index]
+            elif self._loop:
+                nxt = self._frames[0]
+            else:
+                nxt = None
+            if nxt is not None:
+                self._catalog.prefetch_frame(nxt, self._nsweeps)
+        t_total = time.perf_counter() - t_cb0
+        now = time.perf_counter()
+        if self._t_first_pub is None:
+            self._t_first_pub = now
+            instant_hz = 0.0
+        else:
+            dt = now - self._t_last_pub if self._t_last_pub else t_total
+            instant_hz = (1.0 / dt) if dt > 0 else 0.0
+        self._t_last_pub = now
+        elapsed = now - self._t_first_pub
+        # seq 0 occupies t=0; achieved rate uses published count over elapsed
+        achieved_hz = (seq / elapsed) if elapsed > 0 and seq > 0 else 0.0
+        self._n_pub += 1
+        self._sum_stack += t_stack
+        self._sum_pack += t_pack
+        self._sum_assign += t_assign
+        self._sum_publish += t_pub
+        self._sum_total += t_total
+        if self._tick < 12 or self._tick % 25 == 0:
             self.get_logger().info(
                 f"Published {points.shape[0]} points ({source}), seq={seq}, "
-                f"n_real_sweeps={n_real_sweeps}, tick={self._tick}."
+                f"n_real_sweeps={n_real_sweeps}, tick={self._tick}, "
+                f"stage_ms: stack={t_stack*1000:.1f} pack={t_pack*1000:.1f} "
+                f"assign={t_assign*1000:.1f} msg_build={t_msg*1000:.1f} "
+                f"publish={t_pub*1000:.1f} info={t_info*1000:.1f} "
+                f"total={t_total*1000:.1f}, "
+                f"instant_hz={instant_hz:.3f} achieved_hz={achieved_hz:.3f} "
+                f"(target {self._target_hz:.1f})."
             )
         self._tick += 1
 
@@ -278,8 +332,10 @@ class NuScenesPublisher(Node):
             return Time(nanoseconds=self._first_ros_stamp.nanoseconds + elapsed_ns).to_msg()
         return now.to_msg()
 
-    def _to_pointcloud2(self, points: np.ndarray, stamp) -> PointCloud2:
+    def _to_pointcloud2(self, points: np.ndarray, stamp) -> tuple[PointCloud2, float, float]:
+        t0 = time.perf_counter()
         fields_spec, data, point_step = pack_points(points)
+        t_pack = time.perf_counter() - t0
         msg = PointCloud2()
         msg.header = Header(stamp=stamp, frame_id=self._frame_id)
         msg.height = 1
@@ -291,12 +347,50 @@ class NuScenesPublisher(Node):
         msg.is_bigendian = False
         msg.point_step = point_step
         msg.row_step = point_step * msg.width
+        t1 = time.perf_counter()
+        # Humble PointCloud2.data must be array.array('B'); bytes is ~450 ms.
+        if not (isinstance(data, array.array) and data.typecode == "B"):
+            buf = array.array("B")
+            buf.frombytes(bytes(data))
+            data = buf
         msg.data = data
+        t_assign = time.perf_counter() - t1
         msg.is_dense = True
-        return msg
+        return msg, t_pack, t_assign
 
+
+    def _log_rate_summary(self) -> None:
+        n = self._n_pub
+        if n <= 0:
+            return
+        elapsed = 0.0
+        if self._t_first_pub is not None and self._t_last_pub is not None:
+            elapsed = self._t_last_pub - self._t_first_pub
+        achieved = ((n - 1) / elapsed) if elapsed > 0 and n > 1 else 0.0
+        mean = lambda total: (total / n) * 1000.0
+        self.get_logger().info(
+            f"Publisher summary: n={n} elapsed_s={elapsed:.3f} "
+            f"achieved_hz={achieved:.3f} target_hz={self._target_hz:.1f} "
+            f"mean_stage_ms: stack={mean(self._sum_stack):.1f} "
+            f"pack={mean(self._sum_pack):.1f} assign={mean(self._sum_assign):.1f} "
+            f"publish={mean(self._sum_publish):.1f} total={mean(self._sum_total):.1f}."
+        )
+        if achieved + 1e-3 < self._target_hz:
+            self.get_logger().warning(
+                f"Did not sustain target {self._target_hz:.1f} Hz; "
+                f"achieved {achieved:.3f} Hz (not faked)."
+            )
+        else:
+            self.get_logger().info(
+                f"Sustained target {self._target_hz:.1f} Hz "
+                f"(achieved {achieved:.3f} Hz)."
+            )
 
     def destroy_node(self) -> None:
+        try:
+            self._log_rate_summary()
+        except Exception:
+            pass
         if self._token_log is not None:
             self._token_log.close()
             self._token_log = None

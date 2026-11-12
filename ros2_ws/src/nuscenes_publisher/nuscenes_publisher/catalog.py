@@ -8,9 +8,12 @@ a keyframe can walk its `prev` chain into `sweeps/LIDAR_TOP`.
 from __future__ import annotations
 
 import json
+import os
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from threading import Lock, Thread
+from typing import Any, Sequence
 
 import numpy as np
 
@@ -18,6 +21,40 @@ from nuscenes_publisher.pointcloud import load_nuscenes_bin
 from nuscenes_publisher.sweeps import aggregate_sweeps, pad_prior_sweeps
 from nuscenes_publisher.transforms import lidar_to_lidar_transform
 
+
+
+class SweepBinCache:
+    """Process-local LRU of loaded LIDAR_TOP (N, 4) arrays.
+
+    Adjacent 2 Hz keyframes typically do not share sweep files, but a
+    20 Hz sliding window shares 9/10, and OpenPCDet padding reuses the
+    same prior (or the keyframe) several times in one stack. The cache
+    avoids those repeated ``fromfile`` calls.
+    """
+
+    def __init__(self, maxsize: int = 48) -> None:
+        self.maxsize = int(maxsize)
+        self._d: OrderedDict[str, np.ndarray] = OrderedDict()
+        self._lock = Lock()
+
+    def get(self, path: str | Path) -> np.ndarray:
+        key = os.fspath(path)
+        with self._lock:
+            hit = self._d.get(key)
+            if hit is not None:
+                self._d.move_to_end(key)
+                return hit
+        pts = load_nuscenes_bin(key)
+        with self._lock:
+            self._d[key] = pts
+            self._d.move_to_end(key)
+            while len(self._d) > self.maxsize:
+                self._d.popitem(last=False)
+        return pts
+
+    def warmup(self, paths: Sequence[str | Path]) -> None:
+        for path in paths:
+            self.get(path)
 
 @dataclass(frozen=True)
 class PoseRecord:
@@ -63,6 +100,10 @@ class NuScenesCatalog:
         self.frames_by_token: dict[str, LidarFrame] = {}
         self.calibrated_sensors: dict[str, PoseRecord] = {}
         self.ego_poses: dict[str, PoseRecord] = {}
+        self._bin_cache = SweepBinCache(maxsize=48)
+        self._prefetch_lock = Lock()
+        self._prefetch_thread: Thread | None = None
+        self._prefetch_paths: list[str] | None = None
         if not self.data_root.is_dir():
             raise FileNotFoundError(f"nuScenes data_root does not exist: {self.data_root}")
         loaded = False
@@ -145,7 +186,7 @@ class NuScenesCatalog:
         """
         if nsweeps < 1:
             raise ValueError(f"nsweeps must be >= 1, got {nsweeps}")
-        current = load_nuscenes_bin(str(frame.path))
+        current = self._bin_cache.get(frame.path)
         if nsweeps == 1:
             lag = np.zeros((current.shape[0], 1), dtype=np.float32)
             return np.concatenate([current, lag], axis=1), 0
@@ -153,12 +194,16 @@ class NuScenesCatalog:
         padded, n_real = pad_prior_sweeps(priors, keyframe_pad=frame, max_sweeps=nsweeps)
         sweeps: list[dict[str, Any]] = []
         ref_t = frame.timestamp_us * 1e-6
+        # Dedup pad repeats: OpenPCDet padding may list the same file many times.
+        loaded: dict[str, np.ndarray] = {str(frame.path): current}
         for rec in padded:
-            pts = load_nuscenes_bin(str(rec.path))
+            key = str(rec.path)
+            if key not in loaded:
+                loaded[key] = self._bin_cache.get(key)
             tm = self.transform_to_ref(frame, rec)
             sweeps.append(
                 {
-                    "points": pts,
+                    "points": loaded[key],
                     "transform_matrix": tm,
                     "time_lag": ref_t - rec.timestamp_us * 1e-6,
                 }
@@ -167,6 +212,37 @@ class NuScenesCatalog:
             current, sweeps, max_sweeps=nsweeps, ego_radius=ego_radius
         )
         return stacked, n_real
+
+    def paths_for_stack(self, frame: LidarFrame, nsweeps: int) -> list[str]:
+        """Unique bin paths for the current frame plus its real priors."""
+        paths = [str(frame.path)]
+        if nsweeps > 1:
+            for rec in self.walk_prev(frame.sample_data_token, nsweeps - 1):
+                key = str(rec.path)
+                if key not in paths:
+                    paths.append(key)
+        return paths
+
+    def prefetch_frame(self, frame: LidarFrame, nsweeps: int) -> None:
+        """Load the next frame's bins on a daemon thread (latest-request wins)."""
+        paths = self.paths_for_stack(frame, nsweeps)
+
+        def _run() -> None:
+            while True:
+                with self._prefetch_lock:
+                    todo = self._prefetch_paths
+                    self._prefetch_paths = None
+                if not todo:
+                    return
+                self._bin_cache.warmup(todo)
+
+        with self._prefetch_lock:
+            self._prefetch_paths = paths
+            if self._prefetch_thread is not None and self._prefetch_thread.is_alive():
+                return
+            thread = Thread(target=_run, name="sweep-prefetch", daemon=True)
+            self._prefetch_thread = thread
+            thread.start()
 
     def _add_frame(self, rec: dict) -> None:
         token = str(rec.get("token", ""))

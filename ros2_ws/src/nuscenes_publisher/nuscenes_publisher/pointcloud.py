@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import array
 from typing import Sequence
 
 import numpy as np
@@ -53,36 +54,44 @@ def load_nuscenes_bin(path: str) -> np.ndarray:
     return raw.reshape(-1, 5)[:, :4].copy()
 
 
+def pack_cloud_data(raw: bytes | bytearray | memoryview) -> array.array:
+    """Build an ``array.array('B')`` for ``sensor_msgs/PointCloud2.data``.
+
+    Humble's generated setter short-circuits only for ``array.array`` with
+    typecode ``'B'``. Assigning ``bytes`` walks every element under
+    ``__debug__`` (~450 ms for a 10-sweep cloud) and must be avoided.
+    """
+    buf = array.array("B")
+    if isinstance(raw, memoryview):
+        buf.frombytes(raw.tobytes())
+    else:
+        buf.frombytes(raw)
+    return buf
+
+
 def pack_points(
     points: np.ndarray,
-) -> tuple[tuple[tuple[str, int, int, int], ...], bytes, int]:
+) -> tuple[tuple[tuple[str, int, int, int], ...], array.array, int]:
     """Pack [N, C] float32 points into a little-endian PointCloud2 buffer.
 
-    Returns (fields, data, point_step). When C >= 5 the 5th column is
-    packed as ``time_lag`` (seconds), never as ``ring``.
+    Returns (fields, data, point_step) where ``data`` is ``array.array('B')``.
+    A C-contiguous ``(N, C)`` float32 array has the same layout as the
+    packed PointCloud2 (5 tightly packed little-endian FLOAT32 fields), so
+    the buffer is taken from that memory rather than packing point-by-point.
+    When C >= 5 the 5th column is packed as ``time_lag`` (seconds), never
+    as ``ring``.
     """
     if points.ndim != 2 or points.shape[1] < 4:
         raise ValueError(f"expected [N, >=4] points, got {points.shape}")
-    n = points.shape[0]
     include_lag = points.shape[1] >= 5
-    if include_lag:
-        arr = np.zeros(n, dtype=_DTYPE_XYZI_TIME_LAG)
-        arr["x"] = points[:, 0]
-        arr["y"] = points[:, 1]
-        arr["z"] = points[:, 2]
-        arr["intensity"] = points[:, 3]
-        arr["time_lag"] = points[:, 4]
-        return FIELD_XYZI_TIME_LAG, arr.tobytes(), int(_DTYPE_XYZI_TIME_LAG.itemsize)
-    arr = np.zeros(n, dtype=_DTYPE_XYZI)
-    arr["x"] = points[:, 0]
-    arr["y"] = points[:, 1]
-    arr["z"] = points[:, 2]
-    arr["intensity"] = points[:, 3]
-    return FIELD_XYZI, arr.tobytes(), int(_DTYPE_XYZI.itemsize)
+    cols = 5 if include_lag else 4
+    pts = np.ascontiguousarray(points[:, :cols], dtype=np.float32)
+    fields = FIELD_XYZI_TIME_LAG if include_lag else FIELD_XYZI
+    return fields, pack_cloud_data(pts.tobytes()), cols * 4
 
 
 def unpack_points(
-    data: bytes,
+    data,
     point_step: int,
     width: int,
     height: int,

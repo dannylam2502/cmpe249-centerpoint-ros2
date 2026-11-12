@@ -60,23 +60,38 @@ def aggregate_sweeps(
     key = np.asarray(current_xyzi, dtype=np.float32)
     if key.ndim != 2 or key.shape[1] < 4:
         raise ValueError(f"current points must be (N, 4+), got {key.shape}")
-    key = key[:, :4]
-    parts = [np.concatenate([key, np.zeros((key.shape[0], 1), dtype=np.float32)], axis=1)]
+    key = np.ascontiguousarray(key[:, :4], dtype=np.float32)
     if not sweeps or max_sweeps <= 1:
-        return parts[0]
+        out = np.empty((key.shape[0], 5), dtype=np.float32)
+        out[:, :4] = key
+        out[:, 4] = 0.0
+        return out
     keep = list(sweeps)[: max(0, max_sweeps - 1)]
+    n_est = key.shape[0]
+    prepared: list[np.ndarray] = []
     for i, sweep in enumerate(keep):
         pts = np.asarray(sweep["points"], dtype=np.float32)
         if pts.ndim != 2 or pts.shape[1] < 4:
             raise ValueError(f"sweeps[{i}].points must be (M, 4+), got {pts.shape}")
-        pts = pts[:, :4].copy()
+        pts = pts[:, :4]
         pts = remove_ego_points(pts, ego_radius)
         tm = sweep.get("transform_matrix")
-        if tm is not None:
-            pts[:, :3] = apply_transform(pts[:, :3], tm)
-        lag = np.full((pts.shape[0], 1), float(sweep["time_lag"]), dtype=np.float32)
-        parts.append(np.concatenate([pts, lag], axis=1))
-    return np.concatenate(parts, axis=0)
+        if tm is not None and pts.shape[0]:
+            xyz = apply_transform(pts[:, :3], tm)
+            pts = np.concatenate([xyz, pts[:, 3:4]], axis=1)
+        prepared.append(pts)
+        n_est += pts.shape[0]
+    out = np.empty((n_est, 5), dtype=np.float32)
+    n = key.shape[0]
+    out[:n, :4] = key
+    out[:n, 4] = 0.0
+    for sweep, pts in zip(keep, prepared):
+        m = pts.shape[0]
+        if m:
+            out[n : n + m, :4] = pts
+            out[n : n + m, 4] = float(sweep["time_lag"])
+        n += m
+    return out[:n]
 
 
 def stack_from_paths(
