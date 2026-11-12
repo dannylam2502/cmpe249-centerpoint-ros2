@@ -231,7 +231,11 @@ REQUIRED_SUMMARY_FIELDS = (
     "host_ram_system_used_mib_peak",
 )
 
-DRAFT_MODELS = {"pillar", "voxel0075", "voxel01"}
+ALLOWED_MODELS = {"pillar", "voxel0075", "voxel01"}
+# Backward-compatible alias.
+DRAFT_MODELS = ALLOWED_MODELS
+ROS_MODEL_PARAMS = {"pillar", "voxel"}
+RESOURCE_TOOL_NONE = "none"
 DRAFT_PRECISIONS = {"fp32", "fp16"}
 FRAME_TIME_FIELDS = (
     "t_receive_ns",
@@ -310,6 +314,73 @@ def format_errors(errors: Iterable[str]) -> str:
     return "\n".join(f"  - {e}" for e in errors)
 
 
+def validate_run_model(model: Any, ros_model_param: Any = None) -> list[str]:
+    """Run metadata model must be a specific variant, not the bare ROS param 'voxel'."""
+    errors: list[str] = []
+    if model == "voxel":
+        errors.append(
+            "model must not be the bare ROS param 'voxel'; "
+            "run metadata model must be a specific variant "
+            "'voxel0075' or 'voxel01' (filled from launch eval_model). "
+            "The ROS launch param may be recorded separately as ros_model_param='voxel'."
+        )
+        return errors
+    if model not in ALLOWED_MODELS:
+        errors.append(
+            f"model must be one of {sorted(ALLOWED_MODELS)}, not {model!r}. "
+            "The ROS param is pillar|voxel; run metadata must use the specific variant."
+        )
+        return errors
+    if ros_model_param is None:
+        return errors
+    if ros_model_param not in ROS_MODEL_PARAMS:
+        errors.append("ros_model_param must be 'pillar' or 'voxel' when present")
+        return errors
+    if model == "pillar" and ros_model_param != "pillar":
+        errors.append(
+            f"ros_model_param={ros_model_param!r} is inconsistent with model='pillar'"
+        )
+    if model in {"voxel0075", "voxel01"} and ros_model_param != "voxel":
+        errors.append(
+            f"ros_model_param={ros_model_param!r} is inconsistent with model={model!r}; "
+            "expected ros_model_param='voxel'"
+        )
+    return errors
+
+
+def token_map_run_id_matches(token_map_run_id: Any, frame_run_id: Any) -> bool:
+    """True if the token-map run_id equals the frame run_id or is a prefix at an '_' boundary.
+
+    With model:=both, detectors log to {launch_run_id}_pillar and {launch_run_id}_voxel
+    and share one token map whose run_id is the launch run_id.
+    """
+    if not isinstance(token_map_run_id, str) or not isinstance(frame_run_id, str):
+        return False
+    if not token_map_run_id or not frame_run_id:
+        return False
+    if token_map_run_id == frame_run_id:
+        return True
+    return frame_run_id.startswith(token_map_run_id + "_")
+
+
+def token_map_joins_frame(token_record: Any, frame: Any) -> bool:
+    """True when the token-map line belongs to this frame.
+
+    run_id may equal the frame run_id or be a prefix of it at an '_' boundary.
+    The join itself is exact (header_stamp_sec, header_stamp_nsec). Missing stamps
+    never match.
+    """
+    if not isinstance(token_record, dict) or not isinstance(frame, dict):
+        return False
+    if not token_map_run_id_matches(token_record.get("run_id"), frame.get("run_id")):
+        return False
+    sec = token_record.get("header_stamp_sec")
+    nsec = token_record.get("header_stamp_nsec")
+    if not isinstance(sec, int) or not isinstance(nsec, int):
+        return False
+    return sec == frame.get("header_stamp_sec") and nsec == frame.get("header_stamp_nsec")
+
+
 def validate_profiler_run(
     data: Any, *, allow_empty: bool = False
 ) -> list[str]:
@@ -330,8 +401,7 @@ def validate_profiler_run(
         errors.append("record_type must be 'run'")
     if not data.get("run_id"):
         errors.append("run_id is missing")
-    if data.get("model") not in DRAFT_MODELS:
-        errors.append(f"model must be one of {sorted(DRAFT_MODELS)}")
+    errors.extend(validate_run_model(data.get("model"), data.get("ros_model_param")))
     if data.get("precision") not in DRAFT_PRECISIONS:
         errors.append(f"precision must be one of {sorted(DRAFT_PRECISIONS)}")
     if data.get("batch_size") != 1:
@@ -388,6 +458,12 @@ def _validate_frame_record(index: int, frame: Any) -> list[str]:
         errors.append(f"{prefix}.frame_index must be an integer")
     if not isinstance(frame.get("warmup"), bool):
         errors.append(f"{prefix}.warmup must be a boolean")
+    if "dropped_frames" in frame:
+        errors.append(
+            f"{prefix}.dropped_frames is not allowed on a frame record; "
+            "dropped_frames is cumulative and belongs only on the run and summary records. "
+            "Use per-frame input_seq to audit gaps."
+        )
     for key in FRAME_TIME_FIELDS:
         if not isinstance(frame.get(key), int):
             errors.append(f"{prefix}.{key} must be an integer steady-clock nanosecond stamp")
@@ -427,8 +503,9 @@ def _validate_resource_record(index: int, sample: Any) -> list[str]:
         errors.append(f"{prefix}.t_wall is missing")
     if not isinstance(sample.get("t_mono_ns"), int):
         errors.append(f"{prefix}.t_mono_ns must be an integer steady-clock stamp")
-    if not sample.get("tool"):
-        errors.append(f"{prefix}.tool is missing (e.g. 'pynvml,psutil')")
+    tool = sample.get("tool")
+    if tool is None or tool == "":
+        errors.append(f"{prefix}.tool is missing (e.g. 'pynvml,psutil', or 'none')")
     for key in RESOURCE_REQUIRED_KEYS:
         if key not in sample:
             errors.append(f"{prefix}.{key} is missing (null is allowed, the key is not)")
@@ -436,6 +513,16 @@ def _validate_resource_record(index: int, sample: Any) -> list[str]:
         val = sample.get(key)
         if val is not None and not isinstance(val, (int, float)):
             errors.append(f"{prefix}.{key} must be numeric or null")
+    if tool == RESOURCE_TOOL_NONE:
+        nonzero = [
+            key for key in RESOURCE_NULLABLE
+            if sample.get(key) is not None
+        ]
+        if nonzero:
+            errors.append(
+                f"{prefix}.tool is 'none' (neither psutil nor pynvml/nvidia-smi was available), "
+                f"so every resource metric must be null; non-null: {nonzero}"
+            )
     return errors
 
 

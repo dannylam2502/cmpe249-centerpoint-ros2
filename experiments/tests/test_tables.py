@@ -121,3 +121,75 @@ def test_latency_row_reports_delta_not_raw_peak_and_dropped_frames():
     del run["profiler"]["gpu_mem_baseline_mib"]
     rows = latency_rows([run])
     assert rows[0][gpu_col] == PLACEHOLDER
+
+
+
+def _latency_fixture(**summary_extra):
+    summary = {
+        "e2e_mean_ms": 1.0,
+        "e2e_p50_ms": 1.0,
+        "e2e_p95_ms": 1.0,
+        "inference_mean_ms": 1.0,
+        "inference_p50_ms": 1.0,
+        "inference_p95_ms": 1.0,
+        "n_frames": 4,
+    }
+    summary.update(summary_extra)
+    return {
+        "manifest": {
+            "config": {"run_config": "unit_test_row", "model": "pillar", "precision": "fp32"}
+        },
+        "profiler": {"summary": summary},
+    }
+
+
+def test_latency_table_reads_dropped_frames_from_summary_or_run_not_frames():
+    dropped_col = LATENCY_HEADERS.index("dropped frames")
+    # Only on a frame record — must not be picked up.
+    run = _latency_fixture()
+    run["frames"] = [{"dropped_frames": 99, "input_seq": 3}]
+    rows = latency_rows([run])
+    assert len(rows) == 1
+    assert rows[0][dropped_col] == PLACEHOLDER
+    # Fall back to the run record when the summary omits it.
+    run["dropped_frames"] = 4
+    rows = latency_rows([run])
+    assert rows[0][dropped_col] == "4"
+    # Summary wins over a stale run-level value.
+    run["profiler"]["summary"]["dropped_frames"] = 2
+    rows = latency_rows([run])
+    assert rows[0][dropped_col] == "2"
+
+
+def test_latency_table_shows_em_dash_when_tool_is_none():
+    run = _latency_fixture(
+        cpu_process_percent_mean=None,
+        cpu_system_percent_mean=None,
+        gpu_util_percent_mean=None,
+        gpu_mem_mib_peak=None,
+        gpu_mem_baseline_mib=None,
+        host_ram_process_mib_peak=None,
+        host_ram_system_used_mib_peak=None,
+    )
+    run["resource_samples"] = [
+        {
+            "tool": "none",
+            "cpu_process_percent": None,
+            "cpu_system_percent": None,
+            "gpu_util_percent": None,
+            "gpu_mem_mib": None,
+            "host_ram_process_mib": None,
+            "host_ram_system_used_mib": None,
+        }
+    ]
+    rows = latency_rows([run])
+    assert len(rows) == 1
+    for header in (
+        "CPU proc %",
+        "CPU sys %",
+        "GPU util %",
+        "GPU mem peak-base (MiB)",
+        "RAM proc peak (MiB)",
+        "RAM sys used peak (MiB)",
+    ):
+        assert rows[0][LATENCY_HEADERS.index(header)] == PLACEHOLDER

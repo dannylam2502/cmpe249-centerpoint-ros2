@@ -8,7 +8,10 @@ from pathlib import Path
 from experiments.dummy_predictions import generate_fixture_submission, write_submission
 from experiments.schemas import (
     SCHEMA_VERSION,
+    token_map_joins_frame,
+    token_map_run_id_matches,
     validate_profiler_run,
+    validate_run_model,
     validate_submission,
     validate_token_map_record,
 )
@@ -77,6 +80,8 @@ def test_example_run_template_valid_when_empty_allowed():
     assert data["resource_samples"] == []
     assert data["dropped_frames"] is None
     assert data["gpu_mem_baseline_mib"] is None
+    assert data["model"] == "pillar"
+    assert data["ros_model_param"] == "pillar"
     assert data["clock"]["duration_api"] == "time.monotonic_ns"
     assert data["tools"]["kind"] == "python_sidecar"
     assert data["tools"]["subscribes"] == "/perception/metrics"
@@ -197,3 +202,145 @@ def test_frame_timestamp_order_and_e2e_consistency():
     run["frames"][0]["e2e_ms"] = 99.0
     errors = validate_profiler_run(run, allow_empty=False)
     assert any("e2e_ms" in e for e in errors)
+
+
+def _example_run():
+    return json.loads((LOGGING / "example_run.json").read_text())
+
+
+def test_rejects_bare_voxel_model_with_clear_error():
+    errors = validate_run_model("voxel")
+    text = " ".join(errors)
+    assert errors, "bare 'voxel' must be rejected"
+    assert "voxel0075" in text and "voxel01" in text
+    assert "eval_model" in text
+    assert "ros_model_param" in text
+    run = _example_run()
+    run["model"] = "voxel"
+    run["ros_model_param"] = "voxel"
+    errors = validate_profiler_run(run, allow_empty=True)
+    assert any("voxel0075" in e or "bare ROS param" in e for e in errors)
+
+
+def test_run_model_variants_and_optional_ros_model_param():
+    assert validate_run_model("pillar") == []
+    assert validate_run_model("voxel0075") == []
+    assert validate_run_model("voxel01") == []
+    assert validate_run_model("pillar", "pillar") == []
+    assert validate_run_model("voxel0075", "voxel") == []
+    assert validate_run_model("voxel01", "voxel") == []
+    assert validate_run_model("pillar", "voxel")
+    assert validate_run_model("voxel0075", "pillar")
+    assert validate_run_model("voxel01", "not-a-param")
+    run = _example_run()
+    run["model"] = "voxel0075"
+    run["ros_model_param"] = "voxel"
+    assert validate_profiler_run(run, allow_empty=True) == []
+
+
+def test_token_map_run_id_equals_or_prefix_at_underscore_boundary():
+    launch = "20261112_launch_abc"
+    assert token_map_run_id_matches(launch, launch)
+    assert token_map_run_id_matches(launch, f"{launch}_pillar")
+    assert token_map_run_id_matches(launch, f"{launch}_voxel")
+    # Prefix must land on an '_' boundary, not a longer shared stem.
+    assert not token_map_run_id_matches(launch, f"{launch}def_pillar")
+    assert not token_map_run_id_matches("launch_x", "launch_xy_pillar")
+    assert not token_map_run_id_matches("run", "runtime_pillar")
+    # Reverse (frame id is the prefix) is not accepted.
+    assert not token_map_run_id_matches(f"{launch}_pillar", launch)
+    assert not token_map_run_id_matches("other", f"{launch}_pillar")
+    assert not token_map_run_id_matches("", launch)
+    assert not token_map_run_id_matches(launch, None)
+
+
+def test_shared_token_map_joins_on_exact_stamps_for_both_detectors():
+    launch = "20261112_launch_abc"
+    token = {
+        "record_type": "token_map",
+        "run_id": launch,
+        "header_stamp_sec": 10,
+        "header_stamp_nsec": 20,
+        "sample_token": "tok-a",
+    }
+    assert validate_token_map_record(token) == []
+    pillar = {
+        "record_type": "frame",
+        "run_id": f"{launch}_pillar",
+        "header_stamp_sec": 10,
+        "header_stamp_nsec": 20,
+    }
+    voxel = {
+        "record_type": "frame",
+        "run_id": f"{launch}_voxel",
+        "header_stamp_sec": 10,
+        "header_stamp_nsec": 20,
+    }
+    assert token_map_joins_frame(token, pillar)
+    assert token_map_joins_frame(token, voxel)
+    # Same launch-compatible run_id, but a different nsec, must not join.
+    missed = dict(pillar, header_stamp_nsec=21)
+    assert not token_map_joins_frame(token, missed)
+    # Exact stamps on an incompatible run_id must not join.
+    other = dict(pillar, run_id="unrelated_pillar")
+    assert not token_map_joins_frame(token, other)
+    # Equal run_id (single-detector launch) still joins.
+    single = dict(pillar, run_id=launch)
+    assert token_map_joins_frame(token, single)
+
+
+def test_dropped_frames_rejected_on_frame_records():
+    run = _example_run()
+    recv = 1_000_000_000
+    frame = {
+        "record_type": "frame",
+        "run_id": run["run_id"],
+        "frame_index": 0,
+        "input_seq": 0,
+        "header_stamp_sec": None,
+        "header_stamp_nsec": None,
+        "sample_token": None,
+        "warmup": False,
+        "t_receive_ns": recv,
+        "t_preprocess_start_ns": recv + 1,
+        "t_preprocess_end_ns": recv + 2,
+        "t_inference_start_ns": recv + 3,
+        "t_inference_end_ns": recv + 4,
+        "t_postprocess_start_ns": recv + 5,
+        "t_postprocess_end_ns": recv + 6,
+        "t_publish_ns": recv + 10_000_000,
+        "e2e_ms": 10.0,
+        "inference_ms": 0.001,
+        "dropped_frames": 2,
+    }
+    run["frames"] = [frame]
+    run["dropped_frames"] = 2
+    errors = validate_profiler_run(run, allow_empty=False)
+    assert any("dropped_frames is not allowed on a frame" in e for e in errors)
+    del frame["dropped_frames"]
+    assert validate_profiler_run(run, allow_empty=False) == []
+
+
+def test_tool_none_requires_all_resource_metrics_null():
+    run = _example_run()
+    sample = {
+        "record_type": "resource",
+        "run_id": run["run_id"],
+        "t_wall": "2026-11-12T00:00:00+00:00",
+        "t_mono_ns": 1,
+        "cpu_process_percent": None,
+        "cpu_system_percent": None,
+        "gpu_util_percent": None,
+        "gpu_mem_mib": None,
+        "host_ram_process_mib": None,
+        "host_ram_system_used_mib": None,
+        "tool": "none",
+        "gpu_temp_c": None,
+        "gpu_clock_mhz": None,
+    }
+    run["resource_samples"] = [sample]
+    assert validate_profiler_run(run, allow_empty=True) == []
+    bad = dict(sample, gpu_util_percent=12.0)
+    run["resource_samples"] = [bad]
+    errors = validate_profiler_run(run, allow_empty=True)
+    assert any("tool is 'none'" in e and "gpu_util_percent" in e for e in errors)

@@ -251,6 +251,8 @@ def _profiler_summary(run: dict[str, Any]) -> dict[str, Any]:
             summary["gpu_mem_baseline_mib"] = profiler.get("gpu_mem_baseline_mib") or run.get(
                 "gpu_mem_baseline_mib"
             )
+        # dropped_frames is cumulative and lives only on the run / summary record,
+        # never on a per-frame record. Prefer summary, then the run object.
         if is_missing(summary.get("dropped_frames")):
             summary["dropped_frames"] = profiler.get("dropped_frames")
             if is_missing(summary["dropped_frames"]):
@@ -259,7 +261,17 @@ def _profiler_summary(run: dict[str, Any]) -> dict[str, Any]:
     if isinstance(profiler, dict) and profiler:
         return profiler
     if isinstance(run.get("summary"), dict):
-        return run["summary"]
+        summary = dict(run["summary"])
+        if is_missing(summary.get("dropped_frames")):
+            summary["dropped_frames"] = run.get("dropped_frames")
+        if is_missing(summary.get("gpu_mem_baseline_mib")):
+            summary["gpu_mem_baseline_mib"] = run.get("gpu_mem_baseline_mib")
+        return summary
+    if "dropped_frames" in run or "gpu_mem_baseline_mib" in run:
+        return {
+            "dropped_frames": run.get("dropped_frames"),
+            "gpu_mem_baseline_mib": run.get("gpu_mem_baseline_mib"),
+        }
     return {}
 
 
