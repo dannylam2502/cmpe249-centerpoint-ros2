@@ -87,9 +87,17 @@ def _load_cfg(cfg_file: Path) -> Any:
     cfg_file = cfg_file.resolve()
     with cfg_file.open("r") as f:
         new_config = yaml.safe_load(f)
-    base = new_config.get("_BASE_CONFIG_")
-    if base and not Path(base).is_absolute():
-        new_config["_BASE_CONFIG_"] = str(cfg_file.parent / base)
+    # The shipped yamls nest _BASE_CONFIG_ under DATA_CONFIG, and OpenPCDet
+    # opens it relative to the CWD. Resolve every level against this file.
+    def _resolve_bases(node: Any) -> None:
+        if isinstance(node, dict):
+            base = node.get("_BASE_CONFIG_")
+            if isinstance(base, str) and not Path(base).is_absolute():
+                node["_BASE_CONFIG_"] = str(cfg_file.parent / base)
+            for val in node.values():
+                _resolve_bases(val)
+
+    _resolve_bases(new_config)
     config = EasyDict()
     merge_new_config(config=config, new_config=new_config)
     return config
