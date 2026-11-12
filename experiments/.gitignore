@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.DS_Store
+# Generated figures and run outputs stay local unless explicitly added.
+figures/*.pdf
+figures/*.svg
+results/**/metrics_details.json
+# Keep dummy/harness artifacts out of the default tree unless reviewed.
+results/_runs/
