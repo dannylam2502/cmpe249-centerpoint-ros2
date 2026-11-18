@@ -136,6 +136,7 @@ def plot_accuracy_vs_latency(
     xlabel: str = "End-to-end p50 latency (ms)",
     ylabel: str = "mAP",
     placeholder: bool = True,
+    title: Optional[str] = None,
 ) -> Path:
     if series is None or placeholder:
         series = placeholder_accuracy_latency()
@@ -148,22 +149,32 @@ def plot_accuracy_vs_latency(
         _blank_axes(ax, xlabel, ylabel, WATERMARK)
         _legend_slots(ax, [s["label"] for s in series])
     else:
-        xs, ys, labels = [], [], []
+        plotted = []
         for item in series:
             x, y = item.get(x_key), item.get(y_key)
             if is_missing(x) or is_missing(y):
                 continue
-            xs.append(float(x))
-            ys.append(float(y))
-            labels.append(item.get("label", "run"))
-        for x, y, label in zip(xs, ys, labels):
-            ax.scatter([x], [y], label=label)
+            p95 = item.get("e2e_p95_ms") if x_key == "e2e_p50_ms" else None
+            plotted.append((float(x), float(y), item.get("label", "run"), p95))
+        for x, y, label, p95 in plotted:
+            if not is_missing(p95) and float(p95) >= x:
+                ax.errorbar(
+                    [x],
+                    [y],
+                    xerr=[[0.0], [float(p95) - x]],
+                    fmt="o",
+                    capsize=4,
+                    label=label,
+                )
+            else:
+                ax.scatter([x], [y], label=label)
             ax.annotate(label, (x, y), textcoords="offset points", xytext=(5, 5), fontsize=8)
         ax.set_xlabel(xlabel)
         ax.set_ylabel(ylabel)
         ax.legend(loc="best", fontsize=8)
-        ax.set_title("Accuracy vs. latency")
-    return _save_vector_pdf(fig, output, title=WATERMARK if placeholder else None)
+        ax.set_title(title or "Accuracy vs. latency")
+    pdf_title = WATERMARK if placeholder else (title or "Accuracy vs. latency")
+    return _save_vector_pdf(fig, output, title=pdf_title)
 
 
 def plot_per_class_ap(
@@ -243,6 +254,7 @@ def series_from_runs(runs: Sequence[dict[str, Any]]) -> tuple[list[dict[str, Any
                 "mAP": metrics.get("mAP", nan()),
                 "NDS": metrics.get("NDS", nan()),
                 "e2e_p50_ms": summary.get("e2e_p50_ms", nan()),
+                "e2e_p95_ms": summary.get("e2e_p95_ms", nan()),
                 "inference_p50_ms": summary.get("inference_p50_ms", nan()),
                 "status": run.get("status") or "unknown",
             }

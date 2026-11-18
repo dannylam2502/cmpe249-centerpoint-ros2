@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "status": "ok",
+  "dummy": false,
+  "label": "official-eval",
+  "dummy_mode": null,
+  "config": {
+    "run_config": "S1",
+    "eval_config": "detection_cvpr_2019",
+    "model": "pillar",
+    "precision": "fp32",
+    "matrix_cell_id": "S1",
+    "ros_run_id": "msi_pillar_fp32_20261117T2027",
+    "ros_git_commit": "6e3de9acdcc05bcbdab07cb1c6bf72a817c8dd88",
+    "ros_git_dirty": false,
+    "perception_git": "99df2c7099a9ad26f1a428b4df2b669d598ecec2",
+    "prelim": false
+  },
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "git_commit": "48377c12f5bf21d5c9d7f9bc4c817052ad5fde37",
+  "git_dirty": true,
+  "split": {
+    "version": "v1.0-mini",
+    "eval_set": "mini_val",
+    "caveat": "mini_val is 2 scenes (scene-0103, scene-0916), commonly ~81 keyframe samples; mini numbers are noisy and are not zoo-comparable."
+  },
+  "dataroot": null,
+  "result_path": null,
+  "result_sha256": null,
+  "output_dir": "/workspace/cmpe249/eval_work/experiments/runs/S1-msi_pillar_fp32_20261117T2027",
+  "timestamp": {
+    "utc": "2026-11-18T04:43:59.620863+00:00",
+    "america_los_angeles": "2026-11-17T20:43:59.620863-08:00",
+    "timezone_label": "America/Los_Angeles"
+  },
+  "machine": {
+    "hostname": "MSI",
+    "gpu_name": "NVIDIA GeForce RTX 2070",
+    "id": "msi-gp65",
+    "resource_scope": "wsl_vm",
+    "resource_scope_note": "On the MSI, CPU and host RAM figures describe the WSL VM, not Windows."
+  },
+  "notes": "Recomputed v1 profiler stats from Horse ROS logs at /workspace/cmpe249/ros2_ws/logs (files not copied; SHA256 in profiler_stats.json). Validator PASS. ros2_ws feat/ros2 @ 6e3de9acdcc05bcbdab07cb1c6bf72a817c8dd88, git_dirty=False. perception 99df2c7099a9ad26f1a428b4df2b669d598ecec2. ",
+  "hostname_user": "box"
+}

@@ -20,6 +20,11 @@ DETECTION_NAMES = [
     "barrier",
 ]
 
+# mini_val has zero ground-truth boxes of these classes (see FAILURE_NOTES.md).
+# Official 10-class mAP still averages them in; the supplementary 7-class mAP does not.
+ZERO_GT_MINI_VAL_CLASSES = ("trailer", "construction_vehicle", "barrier")
+SEVEN_CLASS_MINI_VAL = tuple(n for n in DETECTION_NAMES if n not in ZERO_GT_MINI_VAL_CLASSES)
+
 CLASS_RANGE_M = {
     "car": 50,
     "truck": 50,

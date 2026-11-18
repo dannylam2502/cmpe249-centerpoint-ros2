@@ -33,4 +33,4 @@ python experiments/plots.py --output-dir /tmp/eval_figures --force-placeholder
 
 `run_detection_eval.py` runs official `DetectionEval` (`detection_cvpr_2019`) when a dataroot and a submission JSON are provided. **nuScenes-mini is not on this box**, so official end-to-end eval has not been run. Dummy predictions are an internal schema/harness check only and are labeled `DUMMY/harness test`.
 
-Default plots use placeholder (all-NaN) structures and are watermarked `PLACEHOLDER: no real data`.
+Default plot generation is still placeholder (all-NaN, watermarked `PLACEHOLDER: no real data`). The committed real two-point accuracy-vs-latency figure is `experiments/runs/accuracy_vs_latency_mini_val.pdf`; the old placeholder file is kept as `experiments/runs/accuracy_vs_latency_PLACEHOLDER.pdf`. The Nov 18 draft table is `experiments/results/draft_table_nov18.md` (regenerate with `python experiments/write_draft_nov18.py`).

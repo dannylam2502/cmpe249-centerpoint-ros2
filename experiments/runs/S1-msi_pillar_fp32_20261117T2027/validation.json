@@ -1,0 +1,16 @@
+{
+  "json_path": "/workspace/cmpe249/ros2_ws/logs/msi_pillar_fp32_20261117T2027.json",
+  "json_errors": [],
+  "json_status": "PASS",
+  "jsonl_path": "/workspace/cmpe249/ros2_ws/logs/msi_pillar_fp32_20261117T2027.jsonl",
+  "jsonl_errors": [],
+  "jsonl_status": "PASS",
+  "tokens_path": "/workspace/cmpe249/ros2_ws/logs/msi_pillar_fp32_20261117T2027_tokens.jsonl",
+  "token_errors": [],
+  "token_status": "PASS",
+  "frames_total": 307,
+  "frames_joined": 307,
+  "frames_unmatched": [],
+  "status": "PASS",
+  "n_token_lines": 571
+}

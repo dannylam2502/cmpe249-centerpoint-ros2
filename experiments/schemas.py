@@ -577,3 +577,140 @@ def unscorable_manifest_reason(manifest: dict[str, Any] | None) -> str | None:
         f"{flags}. Format-check / fake submissions are not results; "
         "DetectionEval will not be run and metrics are null."
     )
+
+
+def validate_token_map_file(path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
+    """Load and validate every line of a <run_id>_tokens.jsonl file."""
+    errors: list[str] = []
+    records: list[dict[str, Any]] = []
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            lines = handle.readlines()
+    except OSError as exc:
+        return [], [f"cannot read token map: {exc}"]
+    for lineno, line in enumerate(lines, 1):
+        text = line.strip()
+        if not text:
+            continue
+        try:
+            rec = json.loads(text)
+        except json.JSONDecodeError as exc:
+            errors.append(f"token map line {lineno}: invalid JSON: {exc}")
+            continue
+        rec_errors = validate_token_map_record(rec)
+        if rec_errors:
+            errors.extend(f"token map line {lineno}: {e}" for e in rec_errors)
+        if isinstance(rec, dict):
+            records.append(rec)
+    return records, errors
+
+
+def token_map_join_counts(
+    frames: Iterable[Any], tokens: Iterable[Any]
+) -> tuple[int, list[int]]:
+    """Return (n_joined, unmatched frame indices). Join is exact stamp + run_id rule."""
+    token_list = list(tokens)
+    unmatched: list[int] = []
+    joined = 0
+    for i, frame in enumerate(frames):
+        if any(token_map_joins_frame(token, frame) for token in token_list):
+            joined += 1
+        else:
+            unmatched.append(i)
+    return joined, unmatched
+
+
+def validate_profiler_jsonl_file(path: str | Path) -> list[str]:
+    """Validate a v1 JSONL stream (run + frames + resources, optional summary)."""
+    errors: list[str] = []
+    records: list[dict[str, Any]] = []
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            lines = handle.readlines()
+    except OSError as exc:
+        return [f"cannot read profiler JSONL: {exc}"]
+    for lineno, line in enumerate(lines, 1):
+        text = line.strip()
+        if not text:
+            continue
+        try:
+            rec = json.loads(text)
+        except json.JSONDecodeError as exc:
+            errors.append(f"line {lineno}: invalid JSON: {exc}")
+            continue
+        if not isinstance(rec, dict):
+            errors.append(f"line {lineno}: record must be a JSON object")
+            continue
+        kind = rec.get("record_type")
+        if kind not in {"run", "frame", "resource", "summary"}:
+            errors.append(f"line {lineno}: unknown record_type {kind!r}")
+        records.append(rec)
+
+    runs = [r for r in records if r.get("record_type") == "run"]
+    frames = [r for r in records if r.get("record_type") == "frame"]
+    resources = [r for r in records if r.get("record_type") == "resource"]
+    if len(runs) != 1:
+        errors.append(f"JSONL must contain exactly one run record, found {len(runs)}")
+        return errors
+    bundled = dict(runs[0])
+    bundled["frames"] = frames
+    bundled["resource_samples"] = resources
+    errors.extend(validate_profiler_run(bundled, allow_empty=False))
+    return errors
+
+
+def validate_run_log_bundle(
+    json_path: str | Path,
+    *,
+    jsonl_path: str | Path | None = None,
+    tokens_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Run the v1 validator on a bundled JSON, optional JSONL, and optional token map."""
+    json_errors = validate_profiler_file(json_path)
+    result: dict[str, Any] = {
+        "json_path": str(json_path),
+        "json_errors": json_errors,
+        "json_status": "PASS" if not json_errors else "FAIL",
+        "jsonl_path": None,
+        "jsonl_errors": [],
+        "jsonl_status": None,
+        "tokens_path": None,
+        "token_errors": [],
+        "token_status": None,
+        "frames_total": None,
+        "frames_joined": None,
+        "frames_unmatched": [],
+        "status": "PASS" if not json_errors else "FAIL",
+    }
+    if jsonl_path is not None:
+        jsonl_errors = validate_profiler_jsonl_file(jsonl_path)
+        result["jsonl_path"] = str(jsonl_path)
+        result["jsonl_errors"] = jsonl_errors
+        result["jsonl_status"] = "PASS" if not jsonl_errors else "FAIL"
+        if jsonl_errors:
+            result["status"] = "FAIL"
+    if tokens_path is not None:
+        tokens, token_errors = validate_token_map_file(tokens_path)
+        result["tokens_path"] = str(tokens_path)
+        result["token_errors"] = token_errors
+        result["n_token_lines"] = len(tokens)
+        frames: list[Any] = []
+        try:
+            bundled = load_json(json_path)
+            if isinstance(bundled, dict) and isinstance(bundled.get("frames"), list):
+                frames = bundled["frames"]
+        except (OSError, json.JSONDecodeError):
+            frames = []
+        joined, unmatched = token_map_join_counts(frames, tokens)
+        result["frames_total"] = len(frames)
+        result["frames_joined"] = joined
+        result["frames_unmatched"] = unmatched
+        join_fail = bool(token_errors) or (frames and joined != len(frames))
+        result["token_status"] = "FAIL" if join_fail else "PASS"
+        if join_fail:
+            result["status"] = "FAIL"
+            if frames and joined != len(frames):
+                result["token_errors"] = list(token_errors) + [
+                    f"{len(unmatched)} of {len(frames)} frames did not join the token map"
+                ]
+    return result

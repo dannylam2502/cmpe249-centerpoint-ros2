@@ -71,3 +71,38 @@ def test_cli_defaults_to_placeholder(tmp_path):
     assert (out / "accuracy_vs_latency.pdf").is_file()
     text = _pdf_text(out / "accuracy_vs_latency.pdf")
     assert WATERMARK.split(":")[0] in text
+
+
+def test_real_accuracy_latency_pdf_has_no_placeholder_and_is_vector(tmp_path):
+    """A real two-point figure must not carry the placeholder watermark."""
+    series = [
+        {
+            "label": "Pillar FP32",
+            "mAP": 0.25,
+            "e2e_p50_ms": 100.0,
+            "e2e_p95_ms": 150.0,
+        },
+        {
+            "label": "Voxel0075 FP32",
+            "mAP": 0.35,
+            "e2e_p50_ms": 120.0,
+            "e2e_p95_ms": 160.0,
+        },
+    ]
+    path = plot_accuracy_vs_latency(
+        series,
+        output=tmp_path / "accuracy_vs_latency_real.pdf",
+        placeholder=False,
+        title="10-class mAP vs e2e p50 (unit test)",
+        xlabel="End-to-end p50 latency (ms), whisker to p95",
+        ylabel="10-class mAP",
+    )
+    raw = path.read_bytes()
+    assert raw.startswith(b"%PDF")
+    assert b"/Type /Page" in raw or b"/Type/Page" in raw
+    text = _pdf_text(path)
+    assert "PLACEHOLDER" not in text
+    assert "no real data" not in text
+    assert "Pillar FP32" in text
+    assert "Voxel0075 FP32" in text
+    assert "10-class mAP" in text
