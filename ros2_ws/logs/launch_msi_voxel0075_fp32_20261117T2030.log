@@ -1,0 +1,142 @@
+perception perception_git=99df2c7099a9ad26f1a428b4df2b669d598ecec2 (clean, imported in place read-only)
+[INFO] [launch]: All log files can be found below /home/quoc/.ros/log/2026-11-17-20-22-48-513179-MSI-512
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [static_transform_publisher-1]: process started with pid [536]
+[INFO] [nuscenes_publisher-2]: process started with pid [538]
+[INFO] [python-3]: process started with pid [540]
+[INFO] [metrics_logger-4]: process started with pid [542]
+[INFO] [rviz2-5]: process started with pid [544]
+[static_transform_publisher-1] [WARN] [1794975770.648126143] []: Old-style arguments are deprecated; see --help for new-style arguments
+[static_transform_publisher-1] [INFO] [1794975771.479768152] [lidar_top_static_tf]: Spinning until stopped - publishing transform
+[static_transform_publisher-1] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-1] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-1] from 'map' to 'lidar_top'
+[rviz2-5] QStandardPaths: wrong permissions on runtime directory /run/user/1000/, 0755 instead of 0700
+[metrics_logger-4] [INFO] [1794975774.162513114] [metrics_logger]: metrics_logger writing /home/quoc/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030.jsonl (schema 1.0, sample_hz=10.0, warmup_frames=10, bag_playback=False, tokens=/home/quoc/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030_tokens.jsonl).
+[metrics_logger-4] [INFO] [1794975774.163183804] [metrics_logger]: On the MSI, CPU and host RAM figures describe the WSL VM, not Windows.
+[nuscenes_publisher-2] [INFO] [1794975775.098843027] [nuscenes_publisher]: Loaded 404 LIDAR_TOP frames from /home/quoc/data/nuscenes (version=v1.0-mini, keyframes_only=True, nsweeps=10).
+[nuscenes_publisher-2] [INFO] [1794975775.099471525] [nuscenes_publisher]: Publishing /lidar/points at 2.0 Hz (keyframes_only=true: 2 Hz annotated LIDAR_TOP samples (default, for eval / marker alignment); stamp_mode=publish_time).
+[nuscenes_publisher-2] [INFO] [1794975775.099956511] [nuscenes_publisher]: Writing token map to /home/quoc/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030_tokens.jsonl
+[nuscenes_publisher-2] [INFO] [1794975776.133577960] [nuscenes_publisher]: Published 272414 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402927647951.pcd.bin), seq=0, n_real_sweeps=0, tick=0, stage_ms: stack=185.3 pack=0.7 assign=0.0 msg_build=0.8 publish=2.7 info=0.2 total=505.7, instant_hz=0.000 achieved_hz=0.000 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975776.957954818] [nuscenes_publisher]: Published 273651 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402928147847.pcd.bin), seq=1, n_real_sweeps=9, tick=1, stage_ms: stack=689.6 pack=3.4 assign=0.0 msg_build=3.5 publish=1.5 info=0.1 total=798.8, instant_hz=1.209 achieved_hz=1.209 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975778.048948451] [nuscenes_publisher]: Published 273887 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402928698048.pcd.bin), seq=2, n_real_sweeps=9, tick=2, stage_ms: stack=807.9 pack=0.8 assign=0.0 msg_build=0.8 publish=0.8 info=0.1 total=1090.2, instant_hz=0.896 achieved_hz=1.029 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975778.981566977] [nuscenes_publisher]: Published 274207 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402929197353.pcd.bin), seq=3, n_real_sweeps=9, tick=3, stage_ms: stack=859.3 pack=0.8 assign=0.0 msg_build=0.9 publish=0.8 info=0.1 total=931.8, instant_hz=1.072 achieved_hz=1.043 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975779.784148715] [nuscenes_publisher]: Published 273697 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402929697797.pcd.bin), seq=4, n_real_sweeps=9, tick=4, stage_ms: stack=707.1 pack=0.8 assign=0.0 msg_build=0.9 publish=0.9 info=0.1 total=801.7, instant_hz=1.246 achieved_hz=1.088 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975780.381032876] [nuscenes_publisher]: Published 271771 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402930152601.pcd.bin), seq=5, n_real_sweeps=9, tick=5, stage_ms: stack=547.7 pack=0.6 assign=0.0 msg_build=0.7 publish=0.9 info=0.1 total=595.9, instant_hz=1.675 achieved_hz=1.170 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975781.195823171] [nuscenes_publisher]: Published 270693 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402930648325.pcd.bin), seq=6, n_real_sweeps=9, tick=6, stage_ms: stack=752.3 pack=0.9 assign=0.0 msg_build=1.0 publish=0.8 info=0.1 total=814.0, instant_hz=1.227 achieved_hz=1.179 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975781.956022207] [nuscenes_publisher]: Published 271570 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402931198511.pcd.bin), seq=7, n_real_sweeps=9, tick=7, stage_ms: stack=640.0 pack=0.7 assign=0.0 msg_build=0.7 publish=0.9 info=0.1 total=739.7, instant_hz=1.350 achieved_hz=1.201 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975782.692630853] [nuscenes_publisher]: Published 271347 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402931697833.pcd.bin), seq=8, n_real_sweeps=9, tick=8, stage_ms: stack=714.4 pack=0.7 assign=0.0 msg_build=0.8 publish=0.8 info=0.1 total=735.3, instant_hz=1.323 achieved_hz=1.215 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975783.264013699] [nuscenes_publisher]: Published 270855 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402932197715.pcd.bin), seq=9, n_real_sweeps=9, tick=9, stage_ms: stack=544.6 pack=2.1 assign=0.0 msg_build=2.3 publish=1.0 info=0.1 total=570.0, instant_hz=1.750 achieved_hz=1.257 (target 2.0).
+[rviz2-5] [INFO] [1794975783.799643904] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-5] [INFO] [1794975783.799889343] [rviz2]: OpenGl version: 4.2 (GLSL 4.2)
+[nuscenes_publisher-2] [INFO] [1794975783.802645565] [nuscenes_publisher]: Published 270621 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402932647284.pcd.bin), seq=10, n_real_sweeps=9, tick=10, stage_ms: stack=384.1 pack=1.4 assign=0.0 msg_build=1.5 publish=1.0 info=0.1 total=499.0, instant_hz=1.999 achieved_hz=1.306 (target 2.0).
+[rviz2-5] [INFO] [1794975784.159215286] [rviz2]: Stereo is NOT SUPPORTED
+[nuscenes_publisher-2] [INFO] [1794975784.495244474] [nuscenes_publisher]: Published 269299 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402933146604.pcd.bin), seq=11, n_real_sweeps=9, tick=11, stage_ms: stack=532.5 pack=2.4 assign=0.0 msg_build=2.5 publish=0.8 info=0.1 total=590.3, instant_hz=1.588 achieved_hz=1.327 (target 2.0).
+[nuscenes_publisher-2] [WARN] [1794975787.470614496] [nuscenes_publisher]: New subscription discovered on topic '/lidar/points', requesting incompatible QoS. No messages will be sent to it. Last incompatible policy: RELIABILITY
+[nuscenes_publisher-2] [INFO] [1794975793.381619487] [nuscenes_publisher]: Published 268128 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402940197958.pcd.bin), seq=25, n_real_sweeps=9, tick=25, stage_ms: stack=689.6 pack=1.0 assign=0.0 msg_build=1.1 publish=2.6 info=0.1 total=693.9, instant_hz=1.440 achieved_hz=1.448 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975808.563393919] [nuscenes_publisher]: Published 272314 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-01-15-16-36-0400__LIDAR_TOP__1533151609047890.pcd.bin), seq=50, n_real_sweeps=9, tick=50, stage_ms: stack=733.2 pack=0.9 assign=0.0 msg_build=1.0 publish=2.7 info=0.1 total=737.4, instant_hz=1.355 achieved_hz=1.541 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975826.494896470] [nuscenes_publisher]: Published 267739 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-01-15-16-36-0400__LIDAR_TOP__1533151621448049.pcd.bin), seq=75, n_real_sweeps=9, tick=75, stage_ms: stack=416.9 pack=0.8 assign=0.0 msg_build=0.9 publish=2.5 info=0.1 total=421.0, instant_hz=2.374 achieved_hz=1.488 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975838.968346341] [nuscenes_publisher]: Published 263345 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-27-11-48-51-0400__LIDAR_TOP__1535385102447561.pcd.bin), seq=100, n_real_sweeps=9, tick=100, stage_ms: stack=271.0 pack=0.9 assign=0.0 msg_build=1.0 publish=2.9 info=0.1 total=275.5, instant_hz=1.500 achieved_hz=1.592 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975852.135142352] [nuscenes_publisher]: Published 241526 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-28-16-43-51-0400__LIDAR_TOP__1535489298547291.pcd.bin), seq=125, n_real_sweeps=9, tick=125, stage_ms: stack=520.1 pack=0.7 assign=0.0 msg_build=0.8 publish=2.2 info=0.1 total=523.6, instant_hz=1.260 achieved_hz=1.644 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975865.587043612] [nuscenes_publisher]: Published 241239 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-28-16-43-51-0400__LIDAR_TOP__1535489310946883.pcd.bin), seq=150, n_real_sweeps=9, tick=150, stage_ms: stack=525.0 pack=0.8 assign=0.0 msg_build=0.9 publish=3.1 info=0.1 total=529.7, instant_hz=1.887 achieved_hz=1.677 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975877.729788751] [nuscenes_publisher]: Published 271959 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-30-15-16-55-0400__LIDAR_TOP__1535657115148131.pcd.bin), seq=175, n_real_sweeps=9, tick=175, stage_ms: stack=86.5 pack=0.7 assign=0.0 msg_build=0.8 publish=2.4 info=0.1 total=90.4, instant_hz=1.819 achieved_hz=1.723 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975890.147248082] [nuscenes_publisher]: Published 270082 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-30-15-16-55-0400__LIDAR_TOP__1535657127650049.pcd.bin), seq=200, n_real_sweeps=9, tick=200, stage_ms: stack=18.8 pack=0.9 assign=0.0 msg_build=1.1 publish=3.7 info=0.1 total=24.3, instant_hz=1.978 achieved_hz=1.754 (target 2.0).
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:51: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+[python-3]   _TORCH_CUSTOM_FWD = amp.custom_fwd(cast_inputs=torch.float16)
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:101: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:167: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:247: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:336: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:373: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:393: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:416: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+[python-3]   def backward(ctx, grad_output):
+[python-3] /home/quoc/cmpe249/third_party/OpenPCDet/pcdet/utils/loss_utils.py:152: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+[python-3]   @torch.cuda.amp.custom_fwd(cast_inputs=torch.float16)
+[nuscenes_publisher-2] [INFO] [1794975902.982509181] [nuscenes_publisher]: Published 281445 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-10-02-10-50-40+0800__LIDAR_TOP__1538448756050426.pcd.bin), seq=225, n_real_sweeps=9, tick=225, stage_ms: stack=320.6 pack=0.9 assign=0.0 msg_build=1.0 publish=3.4 info=0.1 total=325.7, instant_hz=1.512 achieved_hz=1.774 (target 2.0).
+[python-3] /home/quoc/cmpe249/third_party/OpenPCDet/pcdet/models/detectors/detector3d_template.py:367: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+[python-3]   checkpoint = torch.load(filename, map_location=loc_type)
+[python-3] [INFO] [1794975907.161042292] [centerpoint_node]: Loaded perception.create_predictor(model='voxel0075', precision=fp32, device=cuda, allow_stub=False). used_stub=False
+[python-3] [INFO] [1794975907.480560016] [centerpoint_node]: centerpoint_node ready (ros_model=voxel, predictor_model=voxel0075, precision=fp32, device=cuda, score_threshold=0.1, allow_stub=False, used_stub=False, listening on /lidar/points with best-effort KEEP_LAST depth 1).
+[python-3] [INFO] [1794975908.125381850] [centerpoint_node]: detector unpack_ms=3.27 n_points=273178 data_type=array
+[nuscenes_publisher-2] [INFO] [1794975915.459308511] [nuscenes_publisher]: Published 278936 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-10-08-15-36-50+0800__LIDAR_TOP__1538984237446737.pcd.bin), seq=250, n_real_sweeps=9, tick=250, stage_ms: stack=321.0 pack=1.0 assign=0.0 msg_build=1.1 publish=5.2 info=0.2 total=328.1, instant_hz=1.532 achieved_hz=1.794 (target 2.0).
+[python-3] [INFO] [1794975923.889490467] [centerpoint_node]: detector unpack_ms=3.37 n_points=264849 data_type=array
+[python-3] [INFO] [1794975924.556765690] [centerpoint_node]: detector unpack_ms=4.16 n_points=264338 data_type=array
+[python-3] [INFO] [1794975924.795659711] [centerpoint_node]: detector unpack_ms=3.10 n_points=265233 data_type=array
+[python-3] [INFO] [1794975925.124493339] [centerpoint_node]: detector unpack_ms=3.33 n_points=266950 data_type=array
+[python-3] [INFO] [1794975925.628087009] [centerpoint_node]: detector unpack_ms=4.59 n_points=269395 data_type=array
+[python-3] [INFO] [1794975926.123255635] [centerpoint_node]: detector unpack_ms=2.76 n_points=271548 data_type=array
+[python-3] [INFO] [1794975926.623204415] [centerpoint_node]: detector unpack_ms=2.70 n_points=271418 data_type=array
+[python-3] [INFO] [1794975927.125973535] [centerpoint_node]: detector unpack_ms=3.15 n_points=271054 data_type=array
+[nuscenes_publisher-2] [INFO] [1794975927.621488731] [nuscenes_publisher]: Published 271317 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-10-08-15-36-50+0800__LIDAR_TOP__1538984249948039.pcd.bin), seq=275, n_real_sweeps=9, tick=275, stage_ms: stack=12.7 pack=1.4 assign=0.0 msg_build=1.5 publish=5.2 info=0.2 total=20.2, instant_hz=2.004 achieved_hz=1.815 (target 2.0).
+[python-3] [INFO] [1794975927.625479490] [centerpoint_node]: detector unpack_ms=3.57 n_points=271317 data_type=array
+[python-3] [INFO] [1794975928.127515365] [centerpoint_node]: detector unpack_ms=5.13 n_points=271815 data_type=array
+[python-3] [INFO] [1794975928.621825992] [centerpoint_node]: detector unpack_ms=2.41 n_points=272592 data_type=array
+[nuscenes_publisher-2] [INFO] [1794975940.135411309] [nuscenes_publisher]: Published 271846 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-11-21-19-38-26+0800__LIDAR_TOP__1542800376447154.pcd.bin), seq=300, n_real_sweeps=9, tick=300, stage_ms: stack=13.4 pack=1.1 assign=0.0 msg_build=1.2 publish=4.7 info=0.1 total=20.1, instant_hz=2.001 achieved_hz=1.829 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975952.646398676] [nuscenes_publisher]: Published 258523 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-11-21-19-38-26+0800__LIDAR_TOP__1542800848447981.pcd.bin), seq=325, n_real_sweeps=9, tick=325, stage_ms: stack=12.1 pack=0.8 assign=0.0 msg_build=0.9 publish=3.6 info=0.2 total=17.4, instant_hz=2.005 achieved_hz=1.841 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975965.153259522] [nuscenes_publisher]: Published 272511 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-11-21-19-38-26+0800__LIDAR_TOP__1542800860947086.pcd.bin), seq=350, n_real_sweeps=9, tick=350, stage_ms: stack=16.1 pack=1.9 assign=0.0 msg_build=2.1 publish=5.8 info=0.3 total=25.3, instant_hz=1.994 achieved_hz=1.852 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975977.637781500] [nuscenes_publisher]: Published 276318 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-11-21-19-38-26+0800__LIDAR_TOP__1542800993397691.pcd.bin), seq=375, n_real_sweeps=9, tick=375, stage_ms: stack=13.9 pack=1.2 assign=0.0 msg_build=1.3 publish=3.4 info=0.2 total=19.4, instant_hz=2.014 achieved_hz=1.861 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794975990.122399782] [nuscenes_publisher]: Published 277037 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-11-21-19-38-26+0800__LIDAR_TOP__1542801005947122.pcd.bin), seq=400, n_real_sweeps=9, tick=400, stage_ms: stack=13.9 pack=0.9 assign=0.0 msg_build=1.0 publish=4.4 info=0.2 total=20.2, instant_hz=2.002 achieved_hz=1.869 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794976003.313593272] [nuscenes_publisher]: Published 267229 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n015-2018-07-24-11-22-45+0800__LIDAR_TOP__1532402938197897.pcd.bin), seq=425, n_real_sweeps=9, tick=425, stage_ms: stack=15.1 pack=1.1 assign=0.0 msg_build=1.2 publish=5.5 info=0.2 total=713.3, instant_hz=0.839 achieved_hz=1.871 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794976015.120903060] [nuscenes_publisher]: Published 252590 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-01-15-16-36-0400__LIDAR_TOP__1533151607048933.pcd.bin), seq=450, n_real_sweeps=9, tick=450, stage_ms: stack=14.6 pack=0.8 assign=0.0 msg_build=0.9 publish=4.1 info=0.2 total=20.3, instant_hz=1.985 achieved_hz=1.883 (target 2.0).
+[nuscenes_publisher-2] [INFO] [1794976027.623780473] [nuscenes_publisher]: Published 272839 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-01-15-16-36-0400__LIDAR_TOP__1533151619446866.pcd.bin), seq=475, n_real_sweeps=9, tick=475, stage_ms: stack=14.2 pack=1.1 assign=0.0 msg_build=1.2 publish=6.1 info=0.2 total=22.3, instant_hz=2.009 achieved_hz=1.889 (target 2.0).
+[rviz2-5] [INFO] [1794976038.997501507] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [rviz2-5]: process has finished cleanly [pid 544]
+[nuscenes_publisher-2] [INFO] [1794976040.115759847] [nuscenes_publisher]: Published 271017 points (/home/quoc/data/nuscenes/samples/LIDAR_TOP/n008-2018-08-27-11-48-51-0400__LIDAR_TOP__1535385100398781.pcd.bin), seq=500, n_real_sweeps=9, tick=500, stage_ms: stack=11.9 pack=0.9 assign=0.0 msg_build=1.0 publish=2.0 info=0.1 total=15.6, instant_hz=2.002 achieved_hz=1.894 (target 2.0).
+[static_transform_publisher-1] [INFO] [1794976042.003865517] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[nuscenes_publisher-2] [INFO] [1794976042.004503516] [nuscenes_publisher]: Publisher summary: n=504 elapsed_s=265.510 achieved_hz=1.894 target_hz=2.0 mean_stage_ms: stack=191.4 pack=1.0 assign=0.0 publish=3.9 total=202.8.
+[nuscenes_publisher-2] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:389
+[nuscenes_publisher-2] [WARN] [1794976042.004946414] [nuscenes_publisher]: Did not sustain target 2.0 Hz; achieved 1.894 Hz (not faked).
+[nuscenes_publisher-2] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:389
+[python-3] Traceback (most recent call last):
+[python-3]   File "/home/quoc/cmpe249/ros2_ws/install/centerpoint_ros/lib/centerpoint_ros/centerpoint_node", line 33, in <module>
+[python-3]     sys.exit(load_entry_point('centerpoint-ros', 'console_scripts', 'centerpoint_node')())
+[python-3]   File "/home/quoc/cmpe249/ros2_ws/build/centerpoint_ros/centerpoint_ros/detector_node.py", line 307, in main
+[python-3]     rclpy.spin(node)
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 229, in spin
+[python-3]     executor.spin_once()
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 812, in spin_once
+[python-3]     self._spin_once_impl(timeout_sec)
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 809, in _spin_once_impl
+[python-3]     raise handler.exception()
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/task.py", line 309, in _execute_coroutine_step
+[python-3]     result = coro.send(None)
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 488, in handler
+[python-3]     await call_coroutine(entity, arg)
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 407, in _execute_subscription
+[python-3]     await await_or_execute(sub.callback, msg)
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 110, in await_or_execute
+[python-3]     return callback(*args)
+[python-3]   File "/home/quoc/cmpe249/ros2_ws/build/centerpoint_ros/centerpoint_ros/detector_node.py", line 225, in _on_cloud
+[python-3]     self._det_pub.publish(detections)
+[python-3]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/publisher.py", line 70, in publish
+[python-3]     self.__publisher.publish(msg)
+[python-3] rclpy._rclpy_pybind11.RCLError: Failed to publish: publisher's context is invalid, at ./src/rcl/publisher.c:389
+[metrics_logger-4] [INFO] [1794976042.063920819] [metrics_logger]: Closed metrics log /home/quoc/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030.jsonl
+[metrics_logger-4] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:389
+[INFO] [static_transform_publisher-1]: process has finished cleanly [pid 536]
+[INFO] [metrics_logger-4]: process has finished cleanly [pid 542]
+[nuscenes_publisher-2] Traceback (most recent call last):
+[nuscenes_publisher-2]   File "/home/quoc/cmpe249/ros2_ws/install/nuscenes_publisher/lib/nuscenes_publisher/nuscenes_publisher", line 33, in <module>
+[nuscenes_publisher-2]     sys.exit(load_entry_point('nuscenes-publisher', 'console_scripts', 'nuscenes_publisher')())
+[nuscenes_publisher-2]   File "/home/quoc/cmpe249/ros2_ws/build/nuscenes_publisher/nuscenes_publisher/publisher_node.py", line 404, in main
+[nuscenes_publisher-2]     rclpy.spin(node)
+[nuscenes_publisher-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py", line 229, in spin
+[nuscenes_publisher-2]     executor.spin_once()
+[nuscenes_publisher-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 812, in spin_once
+[nuscenes_publisher-2]     self._spin_once_impl(timeout_sec)
+[nuscenes_publisher-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 801, in _spin_once_impl
+[nuscenes_publisher-2]     handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+[nuscenes_publisher-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 784, in wait_for_ready_callbacks
+[nuscenes_publisher-2]     return next(self._cb_iter)
+[nuscenes_publisher-2]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/executors.py", line 685, in _wait_for_ready_callbacks
+[nuscenes_publisher-2]     raise ExternalShutdownException()
+[nuscenes_publisher-2] rclpy.executors.ExternalShutdownException
+[ERROR] [nuscenes_publisher-2]: process has died [pid 538, exit code 1, cmd '/home/quoc/cmpe249/ros2_ws/install/nuscenes_publisher/lib/nuscenes_publisher/nuscenes_publisher --ros-args -r __node:=nuscenes_publisher --params-file /tmp/launch_params_3cgm2cj9'].
+[ERROR] [python-3]: process has died [pid 540, exit code 1, cmd '/home/quoc/.venvs/pcdet/bin/python /home/quoc/cmpe249/ros2_ws/install/centerpoint_ros/lib/centerpoint_ros/centerpoint_node --ros-args -r __node:=centerpoint_node --params-file /tmp/launch_params_16ei3jcq'].
