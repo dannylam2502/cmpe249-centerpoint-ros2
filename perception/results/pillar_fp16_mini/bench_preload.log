@@ -1,0 +1,171 @@
+[gpu_wait fp16_preload] used=467MiB util=15% apps=[] other_py=[]
+--- fp16_preload Thu Nov 12 03:06:10 PM PST 2026
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:51: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  _TORCH_CUSTOM_FWD = amp.custom_fwd(cast_inputs=torch.float16)
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:101: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:167: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:247: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:336: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:373: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:393: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/.venvs/pcdet/lib/python3.10/site-packages/spconv/pytorch/functional.py:416: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  def backward(ctx, grad_output):
+/home/quoc/cmpe249/third_party/OpenPCDet/pcdet/utils/loss_utils.py:152: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @torch.cuda.amp.custom_fwd(cast_inputs=torch.float16)
+INFO perception.detector: ==> Loading parameters from checkpoint /mnt/d/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth to CPU
+/home/quoc/cmpe249/third_party/OpenPCDet/pcdet/models/detectors/detector3d_template.py:367: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  checkpoint = torch.load(filename, map_location=loc_type)
+INFO perception.detector: ==> Done (loaded 458/458)
+[0/81] pts=219288 boxes=200 fwd=57.4ms total=72.2ms load=9.5ms
+[10/81] pts=269138 boxes=188 fwd=73.9ms total=88.2ms load=108.1ms
+[20/81] pts=279031 boxes=191 fwd=84.8ms total=102.1ms load=62.7ms
+[30/81] pts=273016 boxes=208 fwd=55.7ms total=71.1ms load=72.4ms
+[40/81] pts=284796 boxes=198 fwd=82.0ms total=98.9ms load=57.4ms
+[50/81] pts=278690 boxes=247 fwd=59.9ms total=72.4ms load=95.7ms
+[60/81] pts=258695 boxes=180 fwd=61.5ms total=74.9ms load=96.0ms
+[70/81] pts=271548 boxes=200 fwd=64.6ms total=80.1ms load=67.0ms
+[80/81] pts=271622 boxes=153 fwd=96.6ms total=135.2ms load=54.6ms
+{
+  "model": "pillar",
+  "precision": "fp16",
+  "batch": 1,
+  "preload": true,
+  "total_with_load_note": "offline-only breakdown: load I/O + model; with --preload, load_ms is measured during preload, not between model calls",
+  "config_path": "/home/quoc/cmpe249/perception/perception/configs/cbgs_dyn_pp_centerpoint.yaml",
+  "checkpoint": "/mnt/d/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth",
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "dataset_version": "v1.0-mini",
+  "eval_set": "mini_val",
+  "n_samples": 81,
+  "nsweeps": 10,
+  "warmup_forwards_on_first_sample": 10,
+  "model_load_s": 8.702067491998605,
+  "torch": "2.4.1+cu121",
+  "torch_cuda": "12.1",
+  "device": "NVIDIA GeForce RTX 2070",
+  "capability": [
+    7,
+    5
+  ],
+  "latency_ms": {
+    "load_ms": {
+      "mean": 83.45304109885255,
+      "p50": 83.78743799949007,
+      "p95": 120.70282400054566,
+      "min": 9.530896999422112,
+      "max": 149.44883800126263,
+      "n": 81
+    },
+    "prep_ms": {
+      "mean": 15.366181678944956,
+      "p50": 14.697232998514664,
+      "p95": 19.490900998789584,
+      "min": 9.871329000816331,
+      "max": 38.07740299998841,
+      "n": 81
+    },
+    "forward_ms": {
+      "mean": 66.29007390121707,
+      "p50": 62.824904000081006,
+      "p95": 90.096893000009,
+      "min": 55.09812099990086,
+      "max": 98.24149899941403,
+      "n": 81
+    },
+    "post_ms": {
+      "mean": 0.35023674075843847,
+      "p50": 0.3143049998470815,
+      "p95": 0.5247330009297002,
+      "min": 0.2534200011723442,
+      "max": 0.7384800010186154,
+      "n": 81
+    },
+    "total_ms": {
+      "mean": 82.00649232092047,
+      "p50": 77.47605599979579,
+      "p95": 111.48927899921546,
+      "min": 68.37084100152424,
+      "max": 135.17512799990072,
+      "n": 81
+    },
+    "total_with_load_ms": {
+      "mean": 165.459533419773,
+      "p50": 164.82877700036624,
+      "p95": 203.4177319983428,
+      "min": 81.77073599836149,
+      "max": 228.03029300121125,
+      "n": 81
+    }
+  },
+  "n_points": {
+    "mean": 268544.56790123455,
+    "p50": 272300.0,
+    "p95": 284234.0,
+    "min": 219288.0,
+    "max": 286052.0,
+    "n": 81
+  },
+  "vram": {
+    "weights_allocated_MiB_after_load": 22.9931640625,
+    "torch_max_memory_allocated_MiB": 272.52490234375,
+    "torch_max_memory_reserved_MiB": 1960.0,
+    "nvidia_smi_baseline_used_MiB_before_load": 467,
+    "nvidia_smi_peak_used_MiB_during_run": 2549,
+    "nvidia_smi_polls": 182,
+    "nvidia_smi_sm_clock_MHz": {
+      "mean": 1312.8296703296703,
+      "p50": 1560.0,
+      "p95": 1875.0,
+      "min": 300.0,
+      "max": 1890.0,
+      "n": 182
+    },
+    "note": "torch peaks reset after warmup; include weights. nvidia-smi is whole-GPU (desktop + this process)."
+  },
+  "sanity": {
+    "score_threshold": 0.3,
+    "class_counts": {
+      "car": 2077,
+      "truck": 129,
+      "construction_vehicle": 69,
+      "bus": 43,
+      "trailer": 24,
+      "barrier": 25,
+      "motorcycle": 213,
+      "bicycle": 167,
+      "pedestrian": 2002,
+      "traffic_cone": 174
+    },
+    "all_finite": true,
+    "car_count": 2077,
+    "car_dx_dy_dz_median": [
+      4.503625869750977,
+      1.9013766050338745,
+      1.6422935724258423
+    ],
+    "car_dx_range": [
+      3.759247303009033,
+      7.593888282775879
+    ],
+    "car_dz_range": [
+      1.419206142425537,
+      3.1779935359954834
+    ],
+    "frames_with_zero_boxes_ge_thresh": 0
+  },
+  "machine": {
+    "hostname": "MSI",
+    "gpu_name": "NVIDIA GeForce RTX 2070",
+    "driver": "610.47",
+    "cuda": "12.1",
+    "torch": "2.4.1+cu121"
+  },
+  "command": "scripts/bench_mini.py --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --model pillar --precision fp16 --warmup 10 --preload --out /home/quoc/cmpe249/results/pillar_fp16_mini"
+}
+--- fp16_preload exit 0 Thu Nov 12 03:06:40 PM PST 2026

@@ -1,0 +1,66 @@
+Initializing nuScenes detection evaluation
+Loaded results from /home/quoc/cmpe249/results/voxel0075_fp32_mini/A2-mini_voxel0075_fp32_v1.0-mini_mini_val.json. Found detections for 81 samples.
+Loading annotations for mini_val split from nuScenes version: v1.0-mini
+  0%|          | 0/81 [00:00<?, ?it/s] 43%|████▎     | 35/81 [00:00<00:00, 342.45it/s] 86%|████████▋ | 70/81 [00:00<00:00, 308.40it/s]100%|██████████| 81/81 [00:00<00:00, 323.22it/s]
+Loaded ground truth annotations for 81 samples.
+Filtering predictions
+=> Original number of boxes: 29146
+=> After distance based filtering: 19530
+=> After LIDAR and RADAR points based filtering: 19530
+=> After bike rack filtering: 19438
+Filtering ground truth annotations
+=> Original number of boxes: 4441
+=> After distance based filtering: 3785
+=> After LIDAR and RADAR points based filtering: 3393
+=> After bike rack filtering: 3393
+Accumulating metric data...
+Calculating metrics...
+Saving metrics to: /home/quoc/cmpe249/results/voxel0075_fp32_mini/eval_mini_val
+mAP: 0.5378
+mATE: 0.4157
+mASE: 0.4377
+mAOE: 0.5265
+mAVE: 0.3818
+mAAE: 0.3060
+NDS: 0.5621
+Eval time: 2.7s
+
+Per-class results:
+Object Class        	AP    	ATE   	ASE   	AOE   	AVE   	AAE   
+car                 	0.902 	0.178 	0.157 	0.173 	0.093 	0.068 
+truck               	0.806 	0.145 	0.131 	0.089 	0.066 	0.006 
+bus                 	0.990 	0.190 	0.135 	0.026 	0.314 	0.235 
+trailer             	0.000 	1.000 	1.000 	1.000 	1.000 	1.000 
+construction_vehicle	0.000 	1.000 	1.000 	1.000 	1.000 	1.000 
+pedestrian          	0.923 	0.127 	0.239 	0.380 	0.194 	0.139 
+motorcycle          	0.750 	0.209 	0.251 	0.497 	0.056 	0.000 
+bicycle             	0.497 	0.223 	0.183 	0.575 	0.332 	0.000 
+traffic_cone        	0.509 	0.085 	0.281 	nan   	nan   	nan   
+barrier             	0.000 	1.000 	1.000 	1.000 	nan   	nan   
+{
+  "eval_set": "mini_val",
+  "dataset_version": "v1.0-mini",
+  "config": "detection_cvpr_2019",
+  "mAP": 0.5377745851268038,
+  "NDS": 0.562124567361704,
+  "tp_errors": {
+    "trans_err": 0.4156601031166122,
+    "scale_err": 0.43766858254340335,
+    "orient_err": 0.5265113057272407,
+    "vel_err": 0.3817738589189271,
+    "attr_err": 0.30601340171079483
+  },
+  "mean_dist_aps": {
+    "car": 0.9022444928683788,
+    "truck": 0.805935633040512,
+    "bus": 0.9901691815272065,
+    "trailer": 0.0,
+    "construction_vehicle": 0.0,
+    "pedestrian": 0.9229518302217692,
+    "motorcycle": 0.7500946197880677,
+    "bicycle": 0.4970658203672725,
+    "traffic_cone": 0.5092842734548304,
+    "barrier": 0.0
+  },
+  "label": "MINI_VAL (v1.0-mini) \u2014 not comparable to full val"
+}

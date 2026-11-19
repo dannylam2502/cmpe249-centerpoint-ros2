@@ -1,0 +1,137 @@
+{
+  "model": "pillar",
+  "precision": "fp32",
+  "batch": 1,
+  "preload": true,
+  "total_with_load_note": "offline-only breakdown: load I/O + model; with --preload, load_ms is measured during preload, not between model calls",
+  "config_path": "/home/quoc/cmpe249/perception/perception/configs/cbgs_dyn_pp_centerpoint.yaml",
+  "checkpoint": "/mnt/d/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth",
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "dataset_version": "v1.0-mini",
+  "eval_set": "mini_val",
+  "n_samples": 81,
+  "nsweeps": 10,
+  "warmup_forwards_on_first_sample": 10,
+  "model_load_s": 7.514492526999675,
+  "torch": "2.4.1+cu121",
+  "torch_cuda": "12.1",
+  "device": "NVIDIA GeForce RTX 2070",
+  "capability": [
+    7,
+    5
+  ],
+  "latency_ms": {
+    "load_ms": {
+      "mean": 72.07305871587003,
+      "p50": 73.50708999911149,
+      "p95": 108.19368999909784,
+      "min": 9.547607000058633,
+      "max": 129.98971100023482,
+      "n": 81
+    },
+    "prep_ms": {
+      "mean": 13.187283555722658,
+      "p50": 13.204998000219348,
+      "p95": 14.949740998417838,
+      "min": 10.41877699935867,
+      "max": 15.316361001168843,
+      "n": 81
+    },
+    "forward_ms": {
+      "mean": 59.00282677762727,
+      "p50": 58.6595139993733,
+      "p95": 61.92505799845094,
+      "min": 55.88740799976222,
+      "max": 64.41395999900124,
+      "n": 81
+    },
+    "post_ms": {
+      "mean": 0.24430872847769483,
+      "p50": 0.2358070014452096,
+      "p95": 0.2969369998027105,
+      "min": 0.1962750011443859,
+      "max": 0.3957619992434047,
+      "n": 81
+    },
+    "total_ms": {
+      "mean": 72.43441906182763,
+      "p50": 72.53661899994768,
+      "p95": 76.68175199978577,
+      "min": 66.50246000026527,
+      "max": 78.08729200041853,
+      "n": 81
+    },
+    "total_with_load_ms": {
+      "mean": 144.50747777769766,
+      "p50": 144.6521390007547,
+      "p95": 180.7999769989692,
+      "min": 76.0500670003239,
+      "max": 200.7582240003103,
+      "n": 81
+    }
+  },
+  "n_points": {
+    "mean": 268544.56790123455,
+    "p50": 272300.0,
+    "p95": 284234.0,
+    "min": 219288.0,
+    "max": 286052.0,
+    "n": 81
+  },
+  "vram": {
+    "weights_allocated_MiB_after_load": 22.9931640625,
+    "torch_max_memory_allocated_MiB": 342.15869140625,
+    "torch_max_memory_reserved_MiB": 2174.0,
+    "nvidia_smi_baseline_used_MiB_before_load": 467,
+    "nvidia_smi_peak_used_MiB_during_run": 2761,
+    "nvidia_smi_polls": 158,
+    "nvidia_smi_sm_clock_MHz": {
+      "mean": 1382.753164556962,
+      "p50": 1710.0,
+      "p95": 1875.0,
+      "min": 300.0,
+      "max": 1875.0,
+      "n": 158
+    },
+    "note": "torch peaks reset after warmup; include weights. nvidia-smi is whole-GPU (desktop + this process)."
+  },
+  "sanity": {
+    "score_threshold": 0.3,
+    "class_counts": {
+      "car": 2077,
+      "truck": 129,
+      "construction_vehicle": 68,
+      "bus": 44,
+      "trailer": 24,
+      "barrier": 25,
+      "motorcycle": 214,
+      "bicycle": 170,
+      "pedestrian": 2005,
+      "traffic_cone": 170
+    },
+    "all_finite": true,
+    "car_count": 2077,
+    "car_dx_dy_dz_median": [
+      4.5032501220703125,
+      1.901168704032898,
+      1.6427327394485474
+    ],
+    "car_dx_range": [
+      3.761090040206909,
+      7.582161903381348
+    ],
+    "car_dz_range": [
+      1.4195815324783325,
+      3.179673194885254
+    ],
+    "frames_with_zero_boxes_ge_thresh": 0
+  },
+  "machine": {
+    "hostname": "MSI",
+    "gpu_name": "NVIDIA GeForce RTX 2070",
+    "driver": "610.47",
+    "cuda": "12.1",
+    "torch": "2.4.1+cu121"
+  },
+  "command": "scripts/bench_mini.py --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --model pillar --precision fp32 --warmup 10 --preload --out /home/quoc/cmpe249/results/pillar_fp32_mini_A1"
+}
