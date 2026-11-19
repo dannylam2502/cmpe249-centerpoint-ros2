@@ -404,8 +404,9 @@ def test_ricku_validator(bundled: dict, token_dir: Path):
         ["git", "-C", str(EVAL_SCHEMAS.parent), "rev-parse", "HEAD"],
         text=True,
     ).strip()
-    if not head.startswith("6e82d72"):
-        raise AssertionError(f"expected eval_work HEAD 6e82d72, got {head}")
+    # Schema v1 is frozen; the validator repo keeps moving (new eval features),
+    # so report which validator commit was used instead of pinning one HEAD.
+    print(f"Ricku validator at eval_work {head[:7]}")
 
     errors = validate_profiler_run(bundled, allow_empty=False)
     if errors:
