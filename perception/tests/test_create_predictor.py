@@ -18,6 +18,22 @@ PILLAR_CFG = REPO / "perception" / "configs" / "cbgs_dyn_pp_centerpoint.yaml"
 VOXEL_CFG = REPO / "perception" / "configs" / "cbgs_voxel0075_res3d_centerpoint.yaml"
 
 
+@pytest.fixture
+def fake_openpcdet_root(tmp_path, monkeypatch):
+    """Satisfy CenterPointDetector's OpenPCDet root check without a real checkout.
+
+    The constructor calls _ensure_openpcdet_on_path before it checks whether
+    the checkpoint file exists, so path-selection tests would otherwise fail
+    on the root check when OPENPCDET_ROOT is unset and the repo has no
+    third_party/OpenPCDet. A stub <root>/pcdet/ directory is enough for that
+    check; the tests still assert the missing-ckpt FileNotFoundError.
+    """
+    root = tmp_path / "fake_openpcdet"
+    (root / "pcdet").mkdir(parents=True)
+    monkeypatch.setenv("OPENPCDET_ROOT", str(root))
+    return root
+
+
 def test_stub_model_returns_stub_without_allow_stub():
     det = create_predictor(model="stub", allow_stub=False)
     assert isinstance(det, StubDetector)
@@ -67,7 +83,7 @@ def test_allow_stub_returns_stub_when_paths_missing():
     assert isinstance(det, StubDetector)
 
 
-def test_generic_ckpt_and_cfg_are_accepted(tmp_path):
+def test_generic_ckpt_and_cfg_are_accepted(tmp_path, fake_openpcdet_root):
     """Generic ckpt=/cfg= args are used; a missing weight raises, not env lookup."""
     missing = tmp_path / "explicit_generic.pth"
     with pytest.raises(FileNotFoundError, match="explicit_generic"):
@@ -79,7 +95,7 @@ def test_generic_ckpt_and_cfg_are_accepted(tmp_path):
         )
 
 
-def test_launch_style_ckpt_cfg_args_are_selected(tmp_path):
+def test_launch_style_ckpt_cfg_args_are_selected(tmp_path, fake_openpcdet_root):
     """Launch-style ckpt_*/cfg_* win over the generic pair and the other model."""
     pillar_ckpt = tmp_path / "pillar_only.pth"
     other_ckpt = tmp_path / "voxel_only.pth"
@@ -97,7 +113,7 @@ def test_launch_style_ckpt_cfg_args_are_selected(tmp_path):
         )
 
 
-def test_launch_style_voxel0075_paths(tmp_path):
+def test_launch_style_voxel0075_paths(tmp_path, fake_openpcdet_root):
     missing = tmp_path / "voxel0075_only.pth"
     with pytest.raises(FileNotFoundError, match="voxel0075_only"):
         create_predictor(
