@@ -397,9 +397,13 @@ def test_create_predictor_kwargs_and_stub():
     if used:
         raise AssertionError("should not be stub")
 
-    # Real Cap factory + StubDetector, if the box copy is importable.
+    # Real Cap factory + StubDetector: prefer this repo's perception/ (monorepo
+    # main), else the legacy box checkout.
+    repo_perc = ROOT.parent / "perception"
+    perc_root = repo_perc if (repo_perc / "perception" / "__init__.py").is_file() else Path("/workspace/cmpe249/perception")
+    print(f"perception package under test: {perc_root}")
     try:
-        sys.path.insert(0, "/workspace/cmpe249/perception")
+        sys.path.insert(0, str(perc_root))
         import perception  # noqa: F401
         pred, used = load_predictor(
             "perception",
@@ -414,13 +418,13 @@ def test_create_predictor_kwargs_and_stub():
             raise AssertionError("create_predictor('stub') must be flagged used_stub")
         if type(pred).__name__ != "StubDetector":
             raise AssertionError(type(pred))
-        sample = Path("/workspace/cmpe249/perception/samples/sample_frame.npy")
+        sample = perc_root / "samples" / "sample_frame.npy"
         if sample.is_file():
             out = pred.predict(np.load(sample))
             if out["boxes"].shape[1] != 9:
                 raise AssertionError(out["boxes"].shape)
-    except ImportError:
-        pass
+    except ImportError as exc:
+        print(f"perception not importable ({exc}); real-factory check SKIPPED")
 
 
 def main() -> int:
