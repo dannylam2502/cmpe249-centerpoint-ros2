@@ -1,0 +1,65 @@
+==== sample one /detections message ====
+SAMPLE frame_id=lidar_top n=133
+  bicycle: n=21 score_min=0.101 score_max=0.286 score_mean=0.150
+  car: n=19 score_min=0.101 score_max=0.834 score_mean=0.320
+  motorcycle: n=18 score_min=0.100 score_max=0.493 score_mean=0.174
+  construction_vehicle: n=17 score_min=0.101 score_max=0.350 score_mean=0.147
+  traffic_cone: n=16 score_min=0.100 score_max=0.287 score_mean=0.169
+  barrier: n=15 score_min=0.106 score_max=0.706 score_mean=0.237
+  pedestrian: n=10 score_min=0.126 score_max=0.794 score_mean=0.222
+  trailer: n=8 score_min=0.113 score_max=0.349 score_mean=0.179
+  truck: n=6 score_min=0.129 score_max=0.253 score_mean=0.173
+  bus: n=3 score_min=0.113 score_max=0.552 score_mean=0.259
+==== close RViz then SIGINT launch group ====
+INT launch pgid=19648 pid=19648
+launch exited after 3s
+==== leftover processes / gpu ====
+none
+pid, process_name, used_gpu_memory [MiB]
+memory.used [MiB], utilization.gpu [%]
+472 MiB, 0 %
+-rw-r--r-- 1 quoc quoc 994747 Nov 12 15:17 /home/quoc/cmpe249/ros2_ws/logs/msi_pillar_fp32_prelim.json
+-rw-r--r-- 1 quoc quoc 812264 Nov 12 15:17 /home/quoc/cmpe249/ros2_ws/logs/msi_pillar_fp32_prelim.jsonl
+-rw-r--r-- 1 quoc quoc  56468 Nov 12 15:17 /home/quoc/cmpe249/ros2_ws/logs/msi_pillar_fp32_prelim_tokens.jsonl
+==== publisher summary from launch log ====
+[nuscenes_publisher-2] [INFO] [1794525420.542483651] [nuscenes_publisher]: Publisher summary: n=312 elapsed_s=155.999 achieved_hz=1.994 target_hz=2.0 mean_stage_ms: stack=17.0 pack=1.2 assign=0.0 publish=5.2 total=25.8.
+[nuscenes_publisher-2] [WARN] [1794525420.543015003] [nuscenes_publisher]: Did not sustain target 2.0 Hz; achieved 1.994 Hz (not faked).
+==== validator ====
+bundled exists: True
+jsonl exists: True
+tokens exists: True
+validate_profiler_file errors: 0
+PROFILER_VALIDATOR: PASS
+run.model: pillar
+run.ros_model_param: pillar
+run.precision: fp32
+run.used_stub: False
+run.notes: perception_git=99df2c7099a9ad26f1a428b4df2b669d598ecec2 (clean, imported in place read-only)
+run.git_commit: a8b279dcf37ef2df75b0abe9e7b13adc95b26ba0 dirty: True
+run.checkpoint_sha256: 955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a
+run.checkpoint_path: /home/quoc/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth
+run.cfg_path: /home/quoc/cmpe249/perception/perception/configs/cbgs_dyn_pp_centerpoint.yaml
+run.gpu_mem_baseline_mib: 498.0
+run.dropped_frames: 13
+run.warmup_frames_excluded: 10
+run.started_at: 2026-11-12T23:14:24.500Z
+run.finished_at: 2026-11-12T23:17:00.545Z
+summary: {"n_frames_total": 278, "n_frames_warmup": 10, "n_frames": 268, "dropped_frames": 13, "e2e_mean_ms": 198.82344106417983, "e2e_p50_ms": 187.52670288085938, "e2e_p95_ms": 319.3743392944336, "inference_mean_ms": 115.38860480465107, "inference_p50_ms": 108.95762634277344, "inference_p95_ms": 178.42762908935435, "sensor_to_publish_mean_ms": 208.58679478204073, "sensor_to_publish_p50_ms": 197.11080169677734, "sensor_to_publish_p95_ms": 330.13196868896483, "cpu_process_percent_mean": 39.97798696596668, "cpu_system_percent_mean": 13.297755249818985, "gpu_util_percent_mean": 19.66183924692252, "gpu_mem_baseline_mib": 498.0, "gpu_mem_mib_peak": 2146.0, "gpu_mem_mib_peak_minus_baseline": 1648.0, "host_ram_process_mib_peak": 1639.171875, "host_ram_system_used_mib_peak": 1948.57421875}
+frame keys: ['e2e_ms', 'frame_index', 'header_stamp_nsec', 'header_stamp_sec', 'inference_ms', 'input_seq', 'n_detections', 'n_points', 'postprocess_ms', 'preprocess_ms', 'record_type', 'run_id', 'sample_token', 'sensor_to_publish_ms', 't_inference_end_ns', 't_inference_start_ns', 't_postprocess_end_ns', 't_postprocess_start_ns', 't_preprocess_end_ns', 't_preprocess_start_ns', 't_publish_ns', 't_receive_ns', 'warmup']
+n_frames_total: 278 warmup: 10 non_warmup: 268
+used_stub frames: 0
+inference_ms (non-warmup): n=268 mean=115.389 p50=108.958 p95=178.428 min=68.805 max=265.236
+e2e_ms (non-warmup): n=268 mean=198.823 p50=187.527 p95=319.374 min=120.002 max=411.029
+sensor_to_publish_ms (non-warmup): n=268 mean=208.587 p50=197.111 min=126.311 max=421.476
+detection_hz_from_frames: n=278 elapsed_s=144.653 hz=1.915
+resource keys: ['cpu_process_percent', 'cpu_system_percent', 'gpu_clock_mhz', 'gpu_index', 'gpu_mem_mib', 'gpu_temp_c', 'gpu_util_percent', 'host_ram_process_mib', 'host_ram_system_used_mib', 'record_type', 'run_id', 't_mono_ns', 't_wall', 'tool']
+gpu_mem_mib: n=1481 peak=2146.0 baseline=498.0 peak_minus_baseline=1648.0
+summary.dropped_frames: 13
+last_frame.dropped_frames: None
+run.dropped_frames: 13
+token_map lines: 312 errors: 0
+TOKEN_VALIDATOR: PASS
+==== publisher summary (post-shutdown) ====
+[nuscenes_publisher-2] [INFO] [1794525420.542483651] [nuscenes_publisher]: Publisher summary: n=312 elapsed_s=155.999 achieved_hz=1.994 target_hz=2.0 mean_stage_ms: stack=17.0 pack=1.2 assign=0.0 publish=5.2 total=25.8.
+[nuscenes_publisher-2] [WARN] [1794525420.543015003] [nuscenes_publisher]: Did not sustain target 2.0 Hz; achieved 1.994 Hz (not faked).
+REPORT_DONE

@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>nuscenes_publisher</name>
+  <version>0.1.0</version>
+  <description>Publishes nuScenes-mini LIDAR_TOP PointCloud2 messages and a static lidar_top TF.</description>
+  <maintainer email="ros2-lead@cmpe249.local">Quoc Dung Lam</maintainer>
+  <license>MIT</license>
+
+  <depend>cmpe249_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_ros</depend>
+
+  <exec_depend>python3-numpy</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
