@@ -1,0 +1,58 @@
+{
+  "cell": "A2-mini",
+  "label": "Voxel0075 FP32",
+  "model": "voxel0075",
+  "precision": "fp32",
+  "preload": true,
+  "warmup_forwards_on_first_sample": 10,
+  "inference_git_commit": "7cce4d79d04dd918be755748c3186571b5db2901",
+  "git_dirty": false,
+  "checkpoint_sha256": "147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182",
+  "machine": {
+    "hostname": "MSI",
+    "gpu_name": "NVIDIA GeForce RTX 2070",
+    "driver": "610.47",
+    "cuda": "12.1",
+    "torch": "2.4.1+cu121"
+  },
+  "command": "scripts/bench_mini.py --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --model voxel --precision fp32 --warmup 10 --preload --out /home/quoc/cmpe249/results/voxel0075_fp32_mini",
+  "dump_timestamp": "2026-11-12 15:10:05 PST",
+  "sources": {
+    "timing": {
+      "path": "/workspace/cmpe249/perception/results/voxel0075_fp32_mini/timing_voxel_fp32_mini_val_preload.json",
+      "sha256": "94a117ecf65080ef8d0bb2ad3db6c583fe720c3b85745ce9865a5112bb764f16"
+    },
+    "frames": {
+      "path": "/workspace/cmpe249/perception/results/voxel0075_fp32_mini/timing_voxel_fp32_mini_val_preload_per_frame.jsonl",
+      "sha256": "1f63c6beaaaacf5dd3f17099bd7d04621471142dfce1b1e16dd5e1cef1b70282"
+    },
+    "manifest": {
+      "path": "/workspace/cmpe249/perception/results/voxel0075_fp32_mini/A2-mini_voxel0075_fp32_v1.0-mini_mini_val.manifest.json",
+      "sha256": "c4830ee40380db75ed4087f11eff732481d8ea13d2c0bed982de9779c45135b3"
+    }
+  },
+  "stats": {
+    "n_frames": 81,
+    "warmup_rows_in_file": 0,
+    "row_identity_mismatches": 0,
+    "load_ms_mean": 53.601952395071336,
+    "load_ms_p50": 51.31500099923869,
+    "load_ms_p95": 76.93055900017498,
+    "prep_ms_mean": 41.202414481328255,
+    "prep_ms_p50": 39.71627600003558,
+    "prep_ms_p95": 52.813771999353776,
+    "forward_ms_mean": 106.60156682736411,
+    "forward_ms_p50": 106.56849900078669,
+    "forward_ms_p95": 117.93528999987757,
+    "post_ms_mean": 0.24516101223492082,
+    "post_ms_p50": 0.2260999990539858,
+    "post_ms_p95": 0.358209001205978,
+    "total_ms_mean": 148.0491423209273,
+    "total_ms_p50": 148.33452699895133,
+    "total_ms_p95": 163.2654149998416,
+    "total_with_load_ms_mean": 201.65109471599862,
+    "total_with_load_ms_p50": 202.7058900002885,
+    "total_with_load_ms_p95": 233.17976199905388
+  },
+  "summary_mismatches": []
+}

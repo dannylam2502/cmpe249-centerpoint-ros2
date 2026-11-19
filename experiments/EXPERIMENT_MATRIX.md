@@ -3,7 +3,7 @@
 **Project:** CMPE-249 FA26, CenterPoint + ROS 2 (Option 1, no training)  
 **Role:** Evaluation / experiments lead  
 **Date:** Tuesday, Nov 17, 2026 (America/Los_Angeles)  
-**Status:** This file remains the planned matrix. Filled mini_val accuracy (A1-mini, A2-mini, A4-mini) and MSI ROS latency (S1, S3) live in `RESULTS.md` and in the Nov 18 draft table `experiments/results/draft_table_nov18.md`. Official val and all other cells are still `—`. `EVAL_PROTOCOL.md` §4–5 is the narrative companion.
+**Status:** This file remains the planned matrix. Filled mini_val accuracy (A1-mini, A2-mini, A4-mini), in-ROS MSI latency (S1, S3), and the separate offline detector bench live in `RESULTS.md` and in the Nov 18 draft `experiments/results/draft_table_nov18.md`. Official val and all other cells are still `—`. `EVAL_PROTOCOL.md` §4–5 is the narrative companion.
 
 A cell is filled only after this harness ingests a real prediction dump (perception) and, for system rows, a profiler log (ROS / Horse). Until then it stays `—`. Dummy / harness-test outputs never land here.
 

@@ -325,3 +325,112 @@ def split_profiler_jsonl(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]
             "other": other,
         },
     }
+
+
+# Cap's offline bench_mini.py timers (not ROS e2e / inference_ms).
+OFFLINE_BENCH_TIMER_KEYS = (
+    "load_ms",
+    "prep_ms",
+    "forward_ms",
+    "post_ms",
+    "total_ms",
+    "total_with_load_ms",
+)
+
+# What each timer wraps, from perception/scripts/bench_mini.py (module docstring
+# and run_one). total_with_load_ms is offline-only and must not be compared
+# to ROS e2e_ms.
+OFFLINE_BENCH_TIMER_WRAPS = {
+    "load_ms": (
+        "keyframe + (MAX_SWEEPS-1) padded sweeps read and aggregated "
+        "(disk + numpy). With --preload this is measured during the preload "
+        "pass, not between model calls."
+    ),
+    "prep_ms": "DatasetTemplate.prepare_data + collate + host-to-device copy",
+    "forward_ms": (
+        "det._forward(batch) (same code path as predict()), with "
+        "torch.cuda.synchronize() before and after"
+    ),
+    "post_ms": "pred dict to numpy (device-to-host copy of boxes, scores, labels)",
+    "total_ms": "prep_ms + forward_ms + post_ms (model latency; excludes disk load)",
+    "total_with_load_ms": (
+        "load_ms + total_ms (offline-only I/O + model breakdown; not ROS e2e)"
+    ),
+}
+
+
+def compute_offline_bench_stats(frames: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Recompute mean/p50/p95 from Cap's per-frame bench JSONL.
+
+    Warmup forwards are not written to this file (bench_mini.py runs them on
+    the first sample and discards the timings). Every row is a timed sample.
+    ``total_with_load_ms`` is returned under that name and is offline-only.
+    """
+    if not frames:
+        raise ValueError("offline bench has no per-frame rows")
+    missing = [
+        key
+        for key in OFFLINE_BENCH_TIMER_KEYS
+        if any(key not in row or row[key] is None for row in frames)
+    ]
+    if missing:
+        raise ValueError(f"offline bench rows missing {missing}")
+
+    stats: dict[str, Any] = {
+        "n_frames": len(frames),
+        "warmup_rows_in_file": 0,
+    }
+    identity_errors = 0
+    for row in frames:
+        prep = float(row["prep_ms"])
+        fwd = float(row["forward_ms"])
+        post = float(row["post_ms"])
+        load = float(row["load_ms"])
+        if abs((prep + fwd + post) - float(row["total_ms"])) > 1e-9:
+            identity_errors += 1
+        if abs((load + float(row["total_ms"])) - float(row["total_with_load_ms"])) > 1e-9:
+            identity_errors += 1
+    stats["row_identity_mismatches"] = identity_errors
+
+    for key in OFFLINE_BENCH_TIMER_KEYS:
+        values = [float(row[key]) for row in frames]
+        stats[f"{key}_mean"] = mean(values)
+        stats[f"{key}_p50"] = percentile(values, 50)
+        stats[f"{key}_p95"] = percentile(values, 95)
+    return stats
+
+
+def compare_offline_bench_to_summary(
+    computed: Mapping[str, Any],
+    timing_summary: Mapping[str, Any],
+    *,
+    atol: float = 1e-9,
+    rtol: float = 1e-9,
+) -> list[dict[str, Any]]:
+    """Compare recomputed stats to Cap's timing_*.json latency_ms block."""
+    logged = timing_summary.get("latency_ms") or {}
+    mismatches: list[dict[str, Any]] = []
+    for key in OFFLINE_BENCH_TIMER_KEYS:
+        block = logged.get(key) or {}
+        for stat in ("mean", "p50", "p95"):
+            field = f"{key}_{stat}"
+            a, b = computed.get(field), block.get(stat)
+            if a is None or b is None:
+                mismatches.append({"field": field, "computed": a, "summary": b, "delta": None})
+                continue
+            if math.isclose(float(a), float(b), rel_tol=rtol, abs_tol=atol):
+                continue
+            mismatches.append(
+                {"field": field, "computed": a, "summary": b, "delta": float(a) - float(b)}
+            )
+    n_logged = timing_summary.get("n_samples")
+    if n_logged is not None and int(n_logged) != int(computed["n_frames"]):
+        mismatches.append(
+            {
+                "field": "n_frames",
+                "computed": computed["n_frames"],
+                "summary": n_logged,
+                "delta": int(computed["n_frames"]) - int(n_logged),
+            }
+        )
+    return mismatches

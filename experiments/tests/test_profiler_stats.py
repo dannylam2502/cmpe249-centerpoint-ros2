@@ -278,3 +278,76 @@ def test_jsonl_and_bundle_validators(tmp_path):
     assert report["token_status"] == "PASS"
     assert report["frames_joined"] == 2
     assert report["frames_unmatched"] == []
+
+
+def test_offline_bench_stats_recomputed_from_rows_and_excludes_load_from_total():
+    frames = [
+        {
+            "load_ms": 10.0,
+            "prep_ms": 2.0,
+            "forward_ms": 7.0,
+            "post_ms": 1.0,
+            "total_ms": 10.0,
+            "total_with_load_ms": 20.0,
+        },
+        {
+            "load_ms": 20.0,
+            "prep_ms": 4.0,
+            "forward_ms": 9.0,
+            "post_ms": 1.0,
+            "total_ms": 14.0,
+            "total_with_load_ms": 34.0,
+        },
+    ]
+    from experiments.profiler_stats import (
+        compute_offline_bench_stats,
+        compare_offline_bench_to_summary,
+        OFFLINE_BENCH_TIMER_WRAPS,
+    )
+
+    stats = compute_offline_bench_stats(frames)
+    assert stats["n_frames"] == 2
+    assert stats["warmup_rows_in_file"] == 0
+    assert stats["row_identity_mismatches"] == 0
+    assert stats["total_ms_mean"] == pytest.approx(12.0)
+    assert stats["forward_ms_mean"] == pytest.approx(8.0)
+    assert stats["total_with_load_ms_mean"] == pytest.approx(27.0)
+    # total_ms must not include disk load
+    assert stats["total_ms_mean"] == pytest.approx(
+        stats["prep_ms_mean"] + stats["forward_ms_mean"] + stats["post_ms_mean"]
+    )
+    assert "not ROS e2e" in OFFLINE_BENCH_TIMER_WRAPS["total_with_load_ms"]
+    summary = {
+        "n_samples": 2,
+        "latency_ms": {
+            key: {
+                "mean": stats[f"{key}_mean"],
+                "p50": stats[f"{key}_p50"],
+                "p95": stats[f"{key}_p95"],
+            }
+            for key in (
+                "load_ms",
+                "prep_ms",
+                "forward_ms",
+                "post_ms",
+                "total_ms",
+                "total_with_load_ms",
+            )
+        },
+    }
+    assert compare_offline_bench_to_summary(stats, summary) == []
+    bad = dict(summary)
+    bad["latency_ms"] = dict(summary["latency_ms"])
+    bad["latency_ms"]["total_ms"] = dict(summary["latency_ms"]["total_ms"])
+    bad["latency_ms"]["total_ms"]["mean"] = 99.0
+    mismatches = compare_offline_bench_to_summary(stats, bad)
+    assert any(m["field"] == "total_ms_mean" for m in mismatches)
+
+
+def test_offline_bench_rejects_incomplete_rows():
+    from experiments.profiler_stats import compute_offline_bench_stats
+
+    with pytest.raises(ValueError):
+        compute_offline_bench_stats([])
+    with pytest.raises(ValueError):
+        compute_offline_bench_stats([{"total_ms": 1.0}])
