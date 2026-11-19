@@ -1,0 +1,1 @@
+record_type,run_id,t_wall,t_mono_ns,cpu_process_percent,cpu_system_percent,gpu_util_percent,gpu_mem_mib,host_ram_process_mib,host_ram_system_used_mib,tool,gpu_index,gpu_temp_c,gpu_clock_mhz

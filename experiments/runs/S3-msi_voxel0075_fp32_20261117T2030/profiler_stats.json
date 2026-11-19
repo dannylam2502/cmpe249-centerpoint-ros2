@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "label": "official-eval",
+  "prelim": false,
+  "run_id": "msi_voxel0075_fp32_20261117T2030",
+  "cell": "S3",
+  "model": "voxel0075",
+  "precision": "fp32",
+  "validator_status": "PASS",
+  "summary_mismatches": [],
+  "stats": {
+    "n_frames_total": 230,
+    "n_frames_warmup": 10,
+    "n_frames": 220,
+    "dropped_frames": 38,
+    "e2e_mean_ms": 250.51780700683594,
+    "e2e_p50_ms": 240.5488052368164,
+    "e2e_p95_ms": 349.1277084350584,
+    "inference_mean_ms": 168.44032849398528,
+    "inference_p50_ms": 170.5637664794922,
+    "inference_p95_ms": 197.5035858154297,
+    "sensor_to_publish_mean_ms": 259.5868178627708,
+    "sensor_to_publish_p50_ms": 249.3171615600586,
+    "sensor_to_publish_p95_ms": 360.1486877441405,
+    "cpu_process_percent_mean": 52.671505376344086,
+    "cpu_system_percent_mean": 13.813799283154122,
+    "gpu_util_percent_mean": 21.479390681003583,
+    "gpu_mem_baseline_mib": 515.0,
+    "gpu_mem_mib_peak": 1216.0,
+    "gpu_mem_mib_peak_minus_baseline": 701.0,
+    "host_ram_process_mib_peak": 1941.73828125,
+    "host_ram_system_used_mib_peak": 2224.015625,
+    "detection_hz": 1.9665152819303895,
+    "detection_hz_excluding_warmup": 1.9562442703774272,
+    "n_resource_overlap": 1116
+  },
+  "publisher": {
+    "n_published": 504,
+    "elapsed_s": 265.51,
+    "achieved_hz_logged": 1.894,
+    "achieved_hz_recomputed": 1.8944672517042673,
+    "mean_stack_ms": 191.4,
+    "source": "/workspace/cmpe249/ros2_ws/logs/launch_msi_voxel0075_fp32_20261117T2030.log"
+  },
+  "token_map_publish_hz": 1.8922153543117568,
+  "audited_dropped_frames": 38,
+  "sources": {
+    "json": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030.json",
+      "sha256": "be4a22192cce1bb2ac9a5ce70ce7d54a168b02860419302595aa098abb8da23b",
+      "bytes": 1130008
+    },
+    "jsonl": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030.jsonl",
+      "sha256": "2fb9a6346453f86b1065dccdbc0b5e9e5c8fbd1ab91368e2c3e147f400115575",
+      "bytes": 923527
+    },
+    "tokens": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030_tokens.jsonl",
+      "sha256": "e33feaa9d7467eab20424b78be2e285155aff8ee6deb6ccdd109c131ce0732dc",
+      "bytes": 96244
+    },
+    "launch_log": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/launch_msi_voxel0075_fp32_20261117T2030.log",
+      "sha256": "dd569ee3f7f06349d710a18e21833c529a546d9ca359b361cc85ee588114a7bd",
+      "bytes": 25831
+    }
+  },
+  "ros_git_commit": "6e3de9acdcc05bcbdab07cb1c6bf72a817c8dd88",
+  "ros_git_dirty": false,
+  "perception_git": "99df2c7099a9ad26f1a428b4df2b669d598ecec2",
+  "checkpoint_sha256": "147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182",
+  "started_at_pt": "2026-11-17T20:22:53.584000-08:00",
+  "finished_at_pt": "2026-11-17T20:27:22.021000-08:00",
+  "accuracy_cell": "A2-mini"
+}

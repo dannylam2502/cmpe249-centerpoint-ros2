@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "label": "official-eval",
+  "prelim": false,
+  "run_id": "msi_pillar_fp32_20261117T2027",
+  "cell": "S1",
+  "model": "pillar",
+  "precision": "fp32",
+  "validator_status": "PASS",
+  "summary_mismatches": [],
+  "stats": {
+    "n_frames_total": 307,
+    "n_frames_warmup": 10,
+    "n_frames": 297,
+    "dropped_frames": 31,
+    "e2e_mean_ms": 203.58931701351898,
+    "e2e_p50_ms": 188.80743408203125,
+    "e2e_p95_ms": 327.44010009765617,
+    "inference_mean_ms": 112.88522361986566,
+    "inference_p50_ms": 104.2718276977539,
+    "inference_p95_ms": 221.14872436523436,
+    "sensor_to_publish_mean_ms": 212.5162829261035,
+    "sensor_to_publish_p50_ms": 198.01376342773438,
+    "sensor_to_publish_p95_ms": 344.88547973632814,
+    "cpu_process_percent_mean": 41.96109993293092,
+    "cpu_system_percent_mean": 13.14225352112676,
+    "gpu_util_percent_mean": 18.7719651240778,
+    "gpu_mem_baseline_mib": 515.0,
+    "gpu_mem_mib_peak": 1668.0,
+    "gpu_mem_mib_peak_minus_baseline": 1153.0,
+    "host_ram_process_mib_peak": 1626.26171875,
+    "host_ram_system_used_mib_peak": 1936.10546875,
+    "detection_hz": 1.9935691290935935,
+    "detection_hz_excluding_warmup": 1.987449566112703,
+    "n_resource_overlap": 1491
+  },
+  "publisher": {
+    "n_published": 571,
+    "elapsed_s": 302.964,
+    "achieved_hz_logged": 1.881,
+    "achieved_hz_recomputed": 1.8814116528696478,
+    "mean_stack_ms": 175.1,
+    "source": "/workspace/cmpe249/ros2_ws/logs/launch_msi_pillar_fp32_20261117T2027.log"
+  },
+  "token_map_publish_hz": 1.8795217231531962,
+  "audited_dropped_frames": 31,
+  "sources": {
+    "json": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/msi_pillar_fp32_20261117T2027.json",
+      "sha256": "d74502bcf084e42f49aa5056821fbc56ac9ff0a289ca60371c53a8991d7d224b",
+      "bytes": 1347325
+    },
+    "jsonl": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/msi_pillar_fp32_20261117T2027.jsonl",
+      "sha256": "36a886ecf2fe7ca998fafef102b7f8ea629bf1b78ac66a914eb7ddee9116da77",
+      "bytes": 1100013
+    },
+    "tokens": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/msi_pillar_fp32_20261117T2027_tokens.jsonl",
+      "sha256": "6e24ec125ec826a762c5a4999a7313c1d11339d7da8338f8372c42a18039104a",
+      "bytes": 107328
+    },
+    "launch_log": {
+      "path": "/workspace/cmpe249/ros2_ws/logs/launch_msi_pillar_fp32_20261117T2027.log",
+      "sha256": "761b83a1ff31c7062615e22fab6827ba63154b91ffc0c0e9513819802e90aa9e",
+      "bytes": 27697
+    }
+  },
+  "ros_git_commit": "6e3de9acdcc05bcbdab07cb1c6bf72a817c8dd88",
+  "ros_git_dirty": false,
+  "perception_git": "99df2c7099a9ad26f1a428b4df2b669d598ecec2",
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "started_at_pt": "2026-11-17T20:28:28.953000-08:00",
+  "finished_at_pt": "2026-11-17T20:33:34.632000-08:00",
+  "accuracy_cell": "A1-mini"
+}

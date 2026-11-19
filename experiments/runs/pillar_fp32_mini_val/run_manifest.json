@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "status": "ok",
+  "dummy": false,
+  "label": "official-eval",
+  "dummy_mode": null,
+  "config": {
+    "run_config": "pillar_fp32",
+    "eval_config": "detection_cvpr_2019",
+    "model": "pillar",
+    "precision": "fp32",
+    "matrix_cell_id": "A1-mini"
+  },
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "git_commit": "6e82d729f4fbcae13de046e02da7f43de579be2c",
+  "git_dirty": true,
+  "split": {
+    "version": "v1.0-mini",
+    "eval_set": "mini_val",
+    "caveat": "mini_val is 2 scenes (scene-0103, scene-0916), commonly ~81 keyframe samples; mini numbers are noisy and are not zoo-comparable."
+  },
+  "dataroot": "/workspace/cmpe249/eval_data/nuscenes",
+  "result_path": "/workspace/cmpe249/perception/results/pillar_fp32_mini/pillar_fp32_v1.0-mini_mini_val.json",
+  "result_sha256": "c250713615ee1cb36baff2fda36002cd66b06607264c2188a0f1d5686d3b2570",
+  "output_dir": "/workspace/cmpe249/eval_work/experiments/runs/pillar_fp32_mini_val",
+  "timestamp": {
+    "utc": "2026-11-12T23:00:13.704331+00:00",
+    "america_los_angeles": "2026-11-12T15:00:13.704331-08:00",
+    "timezone_label": "America/Los_Angeles"
+  },
+  "machine": {
+    "hostname": "grok-bot-vm-532871163",
+    "platform": "Linux-6.12.113+-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "cpu": "x86_64",
+    "gpu_name": null,
+    "gpu_mem_total_mib": null
+  },
+  "notes": "Official DetectionEval of Cap's first real Pillar FP32 dump on nuScenes v1.0-mini, mini_val (2 scenes, 81 samples). NOT comparable to zoo val numbers. Inference provenance: perception inference_git_commit c4da4a39c9ee6cd31532199618eb237ed1f7799b, but the code that actually ran also included a detector config fix later committed as 44506f8; the tree was dirty at dump time (git_dirty=true). Dump sidecar: dump_score_threshold=0.05, head_score_threshold_override original 0.1 set_to 0.05. Cap dataroot was /mnt/d/datasets/nuscenes on the MSI; this eval used official v1.0-mini metadata+maps extracted from the incomplete archive /workspace/cmpe249/data/nuscenes/v1.0-mini.tgz (curl timed out; LiDAR/camera blobs missing; tables and maps complete and match official mini counts).",
+  "hostname_user": "box",
+  "perception_inference_provenance": {
+    "inference_git_commit": "c4da4a39c9ee6cd31532199618eb237ed1f7799b",
+    "inference_git_dirty": true,
+    "uncommitted_change_later_committed_as": "44506f81edcf9425403841ac284077ac6bff912d",
+    "uncommitted_change_later_committed_as_full": null,
+    "note": "The dump sidecar records inference_git_commit c4da4a39c9ee6cd31532199618eb237ed1f7799b, but the code that actually ran also included a detector config fix later committed as 44506f8 (feat/perception: fix(detector): resolve nested _BASE_CONFIG_ against the yaml's directory). The perception tree was dirty at dump time.",
+    "dump_score_threshold": 0.05,
+    "head_score_threshold_override": {
+      "original": 0.1,
+      "set_to": 0.05
+    },
+    "dump_machine": {
+      "hostname": "MSI",
+      "gpu_name": "NVIDIA GeForce RTX 2070",
+      "driver": "610.47",
+      "cuda": "12.1",
+      "torch": "2.4.1+cu121"
+    },
+    "dump_timestamp_america_los_angeles": "2026-11-12 14:50:47 PST",
+    "dump_manifest_path": "/workspace/cmpe249/perception/results/pillar_fp32_mini/pillar_fp32_v1.0-mini_mini_val.manifest.json",
+    "cap_dataroot": "/mnt/d/datasets/nuscenes",
+    "eval_dataroot": "/workspace/cmpe249/eval_data/nuscenes",
+    "eval_dataroot_note": "Cap's MSI dataroot /mnt/d/datasets/nuscenes is not on this box. Eval used official v1.0-mini metadata and maps extracted from the incomplete archive /workspace/cmpe249/data/nuscenes/v1.0-mini.tgz (curl timed out; sample/sweep blobs missing). Tables and maps extracted completely and match official mini counts (10 scenes, 404 samples, 18538 annotations, 4 maps).",
+    "eval_work_git_commit": "6e82d729f4fbcae13de046e02da7f43de579be2c",
+    "eval_work_git_dirty_at_snapshot": true,
+    "eval_work_git_dirty_reason": "git_dirty was true only because this output directory experiments/runs/pillar_fp32_mini_val/ was untracked after DetectionEval wrote it, before the run manifest was snapshotted. There were no other uncommitted eval_work changes."
+  },
+  "compared_to_cap_eval": {
+    "cap_eval_dir": "/workspace/cmpe249/perception/results/pillar_fp32_mini/eval_mini_val",
+    "match": "exact",
+    "note": "mAP, NDS, five TP errors, and all 10 per-class APs are bit-identical to Cap's eval_mini_val metrics_summary.json and summary.json."
+  },
+  "superseded": true,
+  "superseded_by": "experiments/runs/A1-mini",
+  "reason": "This run scored Cap's first Pillar FP32 dump from a dirty perception tree (inference_git_commit c4da4a39c9ee6cd31532199618eb237ed1f7799b plus an uncommitted detector config fix later committed as 44506f81edcf9425403841ac284077ac6bff912d). It is replaced by the clean re-dump at perception 7cce4d79d04dd918be755748c3186571b5db2901 (git_dirty=false), scored in experiments/runs/A1-mini. The folder is kept for provenance. Do not use these numbers in RESULTS.md."
+}

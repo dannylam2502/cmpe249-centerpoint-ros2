@@ -1,0 +1,58 @@
+{
+  "cell": "A4-mini",
+  "label": "Pillar FP16",
+  "model": "pillar",
+  "precision": "fp16",
+  "preload": true,
+  "warmup_forwards_on_first_sample": 10,
+  "inference_git_commit": "7cce4d79d04dd918be755748c3186571b5db2901",
+  "git_dirty": false,
+  "checkpoint_sha256": "955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a",
+  "machine": {
+    "hostname": "MSI",
+    "gpu_name": "NVIDIA GeForce RTX 2070",
+    "driver": "610.47",
+    "cuda": "12.1",
+    "torch": "2.4.1+cu121"
+  },
+  "command": "scripts/bench_mini.py --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --model pillar --precision fp16 --warmup 10 --preload --out /home/quoc/cmpe249/results/pillar_fp16_mini",
+  "dump_timestamp": "2026-11-12 15:07:47 PST",
+  "sources": {
+    "timing": {
+      "path": "/workspace/cmpe249/perception/results/pillar_fp16_mini/timing_pillar_fp16_mini_val_preload.json",
+      "sha256": "eae106caec7654144866f66db2932c6854d1b088ceaf67e7bb2c428da7b18554"
+    },
+    "frames": {
+      "path": "/workspace/cmpe249/perception/results/pillar_fp16_mini/timing_pillar_fp16_mini_val_preload_per_frame.jsonl",
+      "sha256": "b8ad7582f7a85c9602e7f259c1e7637b6eb827f60d0e30404eb87a154b51118d"
+    },
+    "manifest": {
+      "path": "/workspace/cmpe249/perception/results/pillar_fp16_mini/A4-mini_pillar_fp16_v1.0-mini_mini_val.manifest.json",
+      "sha256": "7cfa6e2936bd28c9ba9a860ad37a34ca7cb6b42ecb928f5f00d09bbbe646b0c9"
+    }
+  },
+  "stats": {
+    "n_frames": 81,
+    "warmup_rows_in_file": 0,
+    "row_identity_mismatches": 0,
+    "load_ms_mean": 83.45304109885255,
+    "load_ms_p50": 83.78743799949007,
+    "load_ms_p95": 120.70282400054566,
+    "prep_ms_mean": 15.366181678944956,
+    "prep_ms_p50": 14.697232998514664,
+    "prep_ms_p95": 19.490900998789584,
+    "forward_ms_mean": 66.29007390121707,
+    "forward_ms_p50": 62.824904000081006,
+    "forward_ms_p95": 90.096893000009,
+    "post_ms_mean": 0.35023674075843847,
+    "post_ms_p50": 0.3143049998470815,
+    "post_ms_p95": 0.5247330009297002,
+    "total_ms_mean": 82.00649232092047,
+    "total_ms_p50": 77.47605599979579,
+    "total_ms_p95": 111.48927899921546,
+    "total_with_load_ms_mean": 165.459533419773,
+    "total_with_load_ms_p50": 164.82877700036624,
+    "total_with_load_ms_p95": 203.4177319983428
+  },
+  "summary_mismatches": []
+}

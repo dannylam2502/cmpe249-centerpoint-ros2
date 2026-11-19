@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "label": "offline-detector-bench",
+  "not_in_ros": true,
+  "notes": "Recomputed from Cap's --preload per-frame JSONL next to the clean A1/A2/A4 dumps. Not in-ROS. total_with_load_ms is offline-only.",
+  "benches": [
+    {
+      "cell": "A1-mini",
+      "frames": "/workspace/cmpe249/perception/results/pillar_fp32_mini_A1/timing_pillar_fp32_mini_val_preload_per_frame.jsonl"
+    },
+    {
+      "cell": "A2-mini",
+      "frames": "/workspace/cmpe249/perception/results/voxel0075_fp32_mini/timing_voxel_fp32_mini_val_preload_per_frame.jsonl"
+    },
+    {
+      "cell": "A4-mini",
+      "frames": "/workspace/cmpe249/perception/results/pillar_fp16_mini/timing_pillar_fp16_mini_val_preload_per_frame.jsonl"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "json_path": "/workspace/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030.json",
+  "json_errors": [],
+  "json_status": "PASS",
+  "jsonl_path": "/workspace/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030.jsonl",
+  "jsonl_errors": [],
+  "jsonl_status": "PASS",
+  "tokens_path": "/workspace/cmpe249/ros2_ws/logs/msi_voxel0075_fp32_20261117T2030_tokens.jsonl",
+  "token_errors": [],
+  "token_status": "PASS",
+  "frames_total": 230,
+  "frames_joined": 230,
+  "frames_unmatched": [],
+  "status": "PASS",
+  "n_token_lines": 504
+}

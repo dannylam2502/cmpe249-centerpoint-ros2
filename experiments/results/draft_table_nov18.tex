@@ -1,0 +1,53 @@
+% Draft accuracy-vs-latency tables, Nov 18, 2026 (revised to separate in-ROS and offline).
+% Requires booktabs and graphicx (\resizebox). Generated; do not hand-edit numbers.
+% Split: nuScenes v1.0-mini mini_val; not zoo-comparable.
+% In-ROS and offline detector-bench numbers are in separate tables on purpose.
+
+\begin{table}[t]
+\centering
+\caption{Accuracy vs in-ROS latency (MSI, RTX 2070, WSL) on nuScenes v1.0-mini mini\_val (not comparable to official val). Headline mAP is official 10-class; 7-class mAP is supplementary. Accuracy from perception 7cce4d7; in-ROS latency from clean ROS runs at feat/ros2 6e3de9a, perception 99df2c7. Pillar FP16 in-ROS latency is pending. Offline detector-bench numbers are in a separate table. See the Markdown draft for full footnotes.}
+\label{tab:draft-acc-lat-nov18-in-ros}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllllllllllllllllll}
+\toprule
+Model & Precision & 10-class mAP & NDS & 7-class mAP (suppl.) & in-ROS e2e mean (ms) & in-ROS e2e p50 (ms) & in-ROS e2e p95 (ms) & in-ROS infer mean (ms) & in-ROS infer p50 (ms) & in-ROS infer p95 (ms) & in-ROS det. Hz & in-ROS pub. Hz & in-ROS CPU proc \% & in-ROS CPU sys \% & in-ROS GPU util \% & in-ROS GPU mem peak−base (MiB) & in-ROS RAM proc peak (MiB) & in-ROS RAM sys used peak (MiB) & in-ROS dropped & in-ROS n (ex. warmup) \\
+\midrule
+Pillar FP32 & FP32 & 0.4371 & 0.4993 & 0.6244 & 203.59 & 188.81 & 327.44 & 112.89 & 104.27 & 221.15 & 1.994 & 1.881 & 41.96 & 13.14 & 18.77 & 1153 & 1626 & 1936 & 31 & 297 \\
+Voxel0075 FP32 & FP32 & 0.5378 & 0.5621 & 0.7682 & 250.52 & 240.55 & 349.13 & 168.44 & 170.56 & 197.50 & 1.967 & 1.894 & 52.67 & 13.81 & 21.48 & 701 & 1942 & 2224 & 38 & 220 \\
+Pillar FP16 & FP16 & 0.4371 & 0.4993 & 0.6245 & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) & pending (no in-ROS run) \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Offline detector bench (not in ROS) from Cap's --preload mini\_val benches at perception 7cce4d7 (git dirty false), MSI / RTX 2070. total\_ms is prep+forward+post and is the field quoted as about 72 ms (Pillar) and 148 ms (Voxel). total\_with\_load\_ms is offline-only and is not ROS e2e. Pillar FP16 is included here only.}
+\label{tab:draft-offline-bench-nov18}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllllllllllllll}
+\toprule
+Model & Precision & Split & n (ex. warmup) & offline total\_ms mean & offline total\_ms p50 & offline total\_ms p95 & offline forward\_ms mean & offline forward\_ms p50 & offline forward\_ms p95 & offline prep\_ms mean & offline post\_ms mean & offline total\_with\_load\_ms mean (I/O+model; not ROS e2e) & Commit & dirty & Machine \\
+\midrule
+Pillar FP32 & FP32 & v1.0-mini / mini\_val & 81 & 72.43 & 72.54 & 76.68 & 59.00 & 58.66 & 61.93 & 13.19 & 0.24 & 144.51 & 7cce4d79 & false & MSI / NVIDIA GeForce RTX 2070 \\
+Voxel0075 FP32 & FP32 & v1.0-mini / mini\_val & 81 & 148.05 & 148.33 & 163.27 & 106.60 & 106.57 & 117.94 & 41.20 & 0.25 & 201.65 & 7cce4d79 & false & MSI / NVIDIA GeForce RTX 2070 \\
+Pillar FP16 & FP16 & v1.0-mini / mini\_val & 81 & 82.01 & 77.48 & 111.49 & 66.29 & 62.82 & 90.10 & 15.37 & 0.35 & 165.46 & 7cce4d79 & false & MSI / NVIDIA GeForce RTX 2070 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Appendix only. Preliminary in-ROS Pillar FP32 run at feat/ros2 a8b279d (git dirty). Not a headline result. Not the offline bench.}
+\label{tab:draft-acc-lat-nov18-prelim}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllllllllllllllllllll}
+\toprule
+Model & Precision & 10-class mAP & NDS & 7-class mAP (suppl.) & in-ROS e2e mean (ms) & in-ROS e2e p50 (ms) & in-ROS e2e p95 (ms) & in-ROS infer mean (ms) & in-ROS infer p50 (ms) & in-ROS infer p95 (ms) & in-ROS det. Hz & in-ROS pub. Hz & in-ROS CPU proc \% & in-ROS CPU sys \% & in-ROS GPU util \% & in-ROS GPU mem peak−base (MiB) & in-ROS RAM proc peak (MiB) & in-ROS RAM sys used peak (MiB) & in-ROS dropped & in-ROS n (ex. warmup) \\
+\midrule
+Pillar FP32 (PRELIM, dirty tree a8b279d) & FP32 & 0.4371 & 0.4993 & 0.6244 & 198.82 & 187.53 & 319.37 & 115.39 & 108.96 & 178.43 & 1.915 & 1.994 & 39.98 & 13.30 & 19.66 & 1648 & 1639 & 1949 & 13 & 268 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

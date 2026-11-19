@@ -1,0 +1,360 @@
+{
+  "status": "ok",
+  "label": "official-eval",
+  "dummy": false,
+  "metrics": {
+    "mAP": 0.5377745851268038,
+    "NDS": 0.562124567361704,
+    "tp_errors": {
+      "mATE": 0.4156601031166122,
+      "mASE": 0.43766858254340335,
+      "mAOE": 0.5265113057272407,
+      "mAVE": 0.3817738589189271,
+      "mAAE": 0.30601340171079483
+    },
+    "per_class_ap": {
+      "car": 0.9022444928683788,
+      "truck": 0.805935633040512,
+      "bus": 0.9901691815272065,
+      "trailer": 0.0,
+      "construction_vehicle": 0.0,
+      "pedestrian": 0.9229518302217692,
+      "motorcycle": 0.7500946197880677,
+      "bicycle": 0.4970658203672725,
+      "traffic_cone": 0.5092842734548304,
+      "barrier": 0.0
+    },
+    "per_class_tp": {
+      "car": {
+        "trans_err": 0.17787354439635397,
+        "scale_err": 0.15689323596021634,
+        "orient_err": 0.17305619505846856,
+        "vel_err": 0.09260953618989266,
+        "attr_err": 0.06767592110102481
+      },
+      "truck": {
+        "trans_err": 0.1447480158404077,
+        "scale_err": 0.13110613355336675,
+        "orient_err": 0.08862225549185589,
+        "vel_err": 0.06616681067885109,
+        "attr_err": 0.005951066528074604
+      },
+      "bus": {
+        "trans_err": 0.19017318118979,
+        "scale_err": 0.13516697253803447,
+        "orient_err": 0.025568111498502334,
+        "vel_err": 0.31389276846823283,
+        "attr_err": 0.23519935148421817
+      },
+      "trailer": {
+        "trans_err": 1.0,
+        "scale_err": 1.0,
+        "orient_err": 1.0,
+        "vel_err": 1.0,
+        "attr_err": 1.0
+      },
+      "construction_vehicle": {
+        "trans_err": 1.0,
+        "scale_err": 1.0,
+        "orient_err": 1.0,
+        "vel_err": 1.0,
+        "attr_err": 1.0
+      },
+      "pedestrian": {
+        "trans_err": 0.12666442335453124,
+        "scale_err": 0.23905350989191249,
+        "orient_err": 0.3797145606912131,
+        "vel_err": 0.19395117414481824,
+        "attr_err": 0.13928087457304092
+      },
+      "motorcycle": {
+        "trans_err": 0.2091172062280498,
+        "scale_err": 0.25092643470022746,
+        "orient_err": 0.4970550037237117,
+        "vel_err": 0.05562370449024617,
+        "attr_err": 0.0
+      },
+      "bicycle": {
+        "trans_err": 0.22334118431505692,
+        "scale_err": 0.18276023803507502,
+        "orient_err": 0.5745856250814148,
+        "vel_err": 0.3319468773793759,
+        "attr_err": 0.0
+      },
+      "traffic_cone": {
+        "trans_err": 0.08468347584193248,
+        "scale_err": 0.28077930075520113,
+        "orient_err": NaN,
+        "vel_err": NaN,
+        "attr_err": NaN
+      },
+      "barrier": {
+        "trans_err": 1.0,
+        "scale_err": 1.0,
+        "orient_err": 1.0,
+        "vel_err": NaN,
+        "attr_err": NaN
+      }
+    },
+    "eval_time_s": 1.0677964687347412
+  },
+  "official_metrics_summary": {
+    "label_aps": {
+      "car": {
+        "0.5": 0.8101172616529815,
+        "1.0": 0.9100067008971561,
+        "2.0": 0.9377834018203045,
+        "4.0": 0.9510706071030731
+      },
+      "truck": {
+        "0.5": 0.7610728941768735,
+        "1.0": 0.8125052453775803,
+        "2.0": 0.8125052453775803,
+        "4.0": 0.8376591472300139
+      },
+      "bus": {
+        "0.5": 0.9901691815272065,
+        "1.0": 0.9901691815272065,
+        "2.0": 0.9901691815272065,
+        "4.0": 0.9901691815272065
+      },
+      "trailer": {
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "4.0": 0.0
+      },
+      "construction_vehicle": {
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "4.0": 0.0
+      },
+      "pedestrian": {
+        "0.5": 0.9014952115766872,
+        "1.0": 0.9134848946737005,
+        "2.0": 0.9287039564467139,
+        "4.0": 0.948123258189975
+      },
+      "motorcycle": {
+        "0.5": 0.6750536474586627,
+        "1.0": 0.7429583255462454,
+        "2.0": 0.7828988021635842,
+        "4.0": 0.7994677039837782
+      },
+      "bicycle": {
+        "0.5": 0.45368592244261363,
+        "1.0": 0.5031821385910189,
+        "2.0": 0.5062758439064285,
+        "4.0": 0.5251193765290287
+      },
+      "traffic_cone": {
+        "0.5": 0.508055290318966,
+        "1.0": 0.508055290318966,
+        "2.0": 0.508055290318966,
+        "4.0": 0.5129712228624236
+      },
+      "barrier": {
+        "0.5": 0.0,
+        "1.0": 0.0,
+        "2.0": 0.0,
+        "4.0": 0.0
+      }
+    },
+    "mean_dist_aps": {
+      "car": 0.9022444928683788,
+      "truck": 0.805935633040512,
+      "bus": 0.9901691815272065,
+      "trailer": 0.0,
+      "construction_vehicle": 0.0,
+      "pedestrian": 0.9229518302217692,
+      "motorcycle": 0.7500946197880677,
+      "bicycle": 0.4970658203672725,
+      "traffic_cone": 0.5092842734548304,
+      "barrier": 0.0
+    },
+    "mean_ap": 0.5377745851268038,
+    "label_tp_errors": {
+      "car": {
+        "trans_err": 0.17787354439635397,
+        "scale_err": 0.15689323596021634,
+        "orient_err": 0.17305619505846856,
+        "vel_err": 0.09260953618989266,
+        "attr_err": 0.06767592110102481
+      },
+      "truck": {
+        "trans_err": 0.1447480158404077,
+        "scale_err": 0.13110613355336675,
+        "orient_err": 0.08862225549185589,
+        "vel_err": 0.06616681067885109,
+        "attr_err": 0.005951066528074604
+      },
+      "bus": {
+        "trans_err": 0.19017318118979,
+        "scale_err": 0.13516697253803447,
+        "orient_err": 0.025568111498502334,
+        "vel_err": 0.31389276846823283,
+        "attr_err": 0.23519935148421817
+      },
+      "trailer": {
+        "trans_err": 1.0,
+        "scale_err": 1.0,
+        "orient_err": 1.0,
+        "vel_err": 1.0,
+        "attr_err": 1.0
+      },
+      "construction_vehicle": {
+        "trans_err": 1.0,
+        "scale_err": 1.0,
+        "orient_err": 1.0,
+        "vel_err": 1.0,
+        "attr_err": 1.0
+      },
+      "pedestrian": {
+        "trans_err": 0.12666442335453124,
+        "scale_err": 0.23905350989191249,
+        "orient_err": 0.3797145606912131,
+        "vel_err": 0.19395117414481824,
+        "attr_err": 0.13928087457304092
+      },
+      "motorcycle": {
+        "trans_err": 0.2091172062280498,
+        "scale_err": 0.25092643470022746,
+        "orient_err": 0.4970550037237117,
+        "vel_err": 0.05562370449024617,
+        "attr_err": 0.0
+      },
+      "bicycle": {
+        "trans_err": 0.22334118431505692,
+        "scale_err": 0.18276023803507502,
+        "orient_err": 0.5745856250814148,
+        "vel_err": 0.3319468773793759,
+        "attr_err": 0.0
+      },
+      "traffic_cone": {
+        "trans_err": 0.08468347584193248,
+        "scale_err": 0.28077930075520113,
+        "orient_err": NaN,
+        "vel_err": NaN,
+        "attr_err": NaN
+      },
+      "barrier": {
+        "trans_err": 1.0,
+        "scale_err": 1.0,
+        "orient_err": 1.0,
+        "vel_err": NaN,
+        "attr_err": NaN
+      }
+    },
+    "tp_errors": {
+      "trans_err": 0.4156601031166122,
+      "scale_err": 0.43766858254340335,
+      "orient_err": 0.5265113057272407,
+      "vel_err": 0.3817738589189271,
+      "attr_err": 0.30601340171079483
+    },
+    "tp_scores": {
+      "trans_err": 0.5843398968833877,
+      "scale_err": 0.5623314174565966,
+      "orient_err": 0.4734886942727593,
+      "vel_err": 0.6182261410810729,
+      "attr_err": 0.6939865982892052
+    },
+    "nd_score": 0.562124567361704,
+    "eval_time": 1.0677964687347412,
+    "cfg": {
+      "class_range": {
+        "car": 50,
+        "truck": 50,
+        "bus": 50,
+        "trailer": 50,
+        "construction_vehicle": 50,
+        "pedestrian": 40,
+        "motorcycle": 40,
+        "bicycle": 40,
+        "traffic_cone": 30,
+        "barrier": 30
+      },
+      "dist_fcn": "center_distance",
+      "dist_ths": [
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "dist_th_tp": 2.0,
+      "min_recall": 0.1,
+      "min_precision": 0.1,
+      "max_boxes_per_sample": 500,
+      "mean_ap_weight": 5
+    },
+    "meta": {
+      "use_camera": false,
+      "use_lidar": true,
+      "use_radar": false,
+      "use_map": false,
+      "use_external": false
+    }
+  },
+  "manifest": {
+    "schema_version": "1.0",
+    "status": "ok",
+    "dummy": false,
+    "label": "official-eval",
+    "dummy_mode": null,
+    "config": {
+      "run_config": "A2-mini",
+      "eval_config": "detection_cvpr_2019",
+      "model": "voxel0075",
+      "precision": "fp32",
+      "matrix_cell_id": "A2-mini"
+    },
+    "checkpoint_sha256": "147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182",
+    "git_commit": "5069851054b1d4e378aa3b540f73e95f15635c68",
+    "git_dirty": true,
+    "split": {
+      "version": "v1.0-mini",
+      "eval_set": "mini_val",
+      "caveat": "mini_val is 2 scenes (scene-0103, scene-0916), commonly ~81 keyframe samples; mini numbers are noisy and are not zoo-comparable."
+    },
+    "dataroot": "/workspace/cmpe249/eval_data/nuscenes",
+    "result_path": "/workspace/cmpe249/perception/results/voxel0075_fp32_mini/A2-mini_voxel0075_fp32_v1.0-mini_mini_val.json",
+    "result_sha256": "795298d3396257f420983ae40c479ec79a78d3ff0c6dc6bec7ec9fa43c1150cb",
+    "output_dir": "/workspace/cmpe249/eval_work/experiments/runs/A2-mini",
+    "timestamp": {
+      "utc": "2026-11-12T23:14:03.684046+00:00",
+      "america_los_angeles": "2026-11-12T15:14:03.684046-08:00",
+      "timezone_label": "America/Los_Angeles"
+    },
+    "machine": {
+      "hostname": "grok-bot-vm-532871163",
+      "platform": "Linux-6.12.113+-x86_64-with-glibc2.41",
+      "python": "3.12.16",
+      "cpu": "x86_64",
+      "gpu_name": null,
+      "gpu_mem_total_mib": null
+    },
+    "notes": "Official DetectionEval of Cap's clean mini_val dump from perception commit 7cce4d79d04dd918be755748c3186571b5db2901, git_dirty=false. Split is nuScenes v1.0-mini, mini_val (2 scenes, 81 samples), NOT comparable to zoo val numbers. Dataroot /workspace/cmpe249/eval_data/nuscenes (official v1.0-mini metadata+maps). Config detection_cvpr_2019. Voxel 0.075 FP32 (A2-mini). Checkpoint SHA256 147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182 is a community re-upload, not the official OpenPCDet zoo Google Drive file (README file id 1XOHAWm1MPkCKr1gqmc3TWi5AYZgPsgxU). Not verified against the official zoo hash (OpenPCDet does not publish a SHA256).",
+    "hostname_user": "box",
+    "perception_inference_provenance": {
+      "inference_git_commit": "7cce4d79d04dd918be755748c3186571b5db2901",
+      "inference_git_dirty": false,
+      "dump_score_threshold": 0.05,
+      "head_score_threshold_override": {
+        "original": 0.1,
+        "set_to": 0.05
+      },
+      "checkpoint_sha256": "147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182",
+      "dump_timestamp_america_los_angeles": "2026-11-12 15:10:05 America/Los_Angeles",
+      "dump_machine": "MSI / NVIDIA GeForce RTX 2070",
+      "checkpoint_note": "community re-upload checkpoint, SHA256 147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182, not verified against official zoo",
+      "official_zoo_url": "https://drive.google.com/file/d/1XOHAWm1MPkCKr1gqmc3TWi5AYZgPsgxU/view?usp=sharing",
+      "official_zoo_url_status": "HTTP 404 independently confirmed 2026-11-12 (America/Los_Angeles). OpenPCDet README and third_party/OpenPCDet publish no SHA256. Local box file /workspace/cmpe249/checkpoints/cbgs_voxel0075_res3d_centerpoint.pth hashes to the same 147486b6\u2026 community re-upload."
+    },
+    "compared_to_cap_eval": {
+      "match": "exact",
+      "note": "mAP, NDS, five TP errors, and all 10 per-class APs are bit-identical to Cap's eval_mini_val metrics_summary.json and summary.json."
+    }
+  },
+  "blocked_reason": null
+}

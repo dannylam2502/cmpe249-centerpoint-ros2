@@ -1,0 +1,725 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://local.cmpe249/eval/logging_schema/profiler_run.schema.json",
+  "title": "CMPE-249 ROS profiler run (v1, agreed with Horse, pending freeze)",
+  "description": "Bundled run document: metadata + per-frame timings + periodic resource samples. Not a measured result.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_type",
+    "run_id",
+    "model",
+    "precision",
+    "machine",
+    "git_commit",
+    "checkpoint_sha256",
+    "ros_rate_hz",
+    "warmup_frames_excluded",
+    "batch_size",
+    "dropped_frames",
+    "gpu_mem_baseline_mib",
+    "frames",
+    "resource_samples"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "record_type": {
+      "type": "string",
+      "const": "run"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "enum": [
+        "pillar",
+        "voxel0075",
+        "voxel01"
+      ],
+      "description": "Specific variant filled from launch eval_model: pillar | voxel0075 | voxel01. A bare 'voxel' (the ROS param) is rejected. The ROS param itself is pillar|voxel and may be recorded in ros_model_param."
+    },
+    "ros_model_param": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "pillar",
+        "voxel",
+        null
+      ],
+      "description": "Optional ROS launch param (pillar|voxel). Must be consistent with model: pillar\u2194pillar, voxel0075/voxel01\u2194voxel."
+    },
+    "precision": {
+      "type": "string",
+      "enum": [
+        "fp32",
+        "fp16"
+      ]
+    },
+    "machine": {
+      "type": "object",
+      "required": [
+        "id",
+        "hostname",
+        "gpu_name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "gpu_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gpu_mem_total_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "host_ram_total_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "resource_scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "wsl_vm",
+            "native_linux",
+            "other",
+            null
+          ]
+        },
+        "resource_scope_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "git_commit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "git_dirty": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "config": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "checkpoint_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "ros_rate_hz": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "warmup_frames_excluded": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "batch_size": {
+      "type": "integer",
+      "const": 1
+    },
+    "dropped_frames": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Cumulative input-queue drops. Required on the run record and optional summary; not a per-frame field. null only if not counted."
+    },
+    "gpu_mem_baseline_mib": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "resource_sample_hz": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "topic_in": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topic_out": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topic_metrics": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tokens_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Path to the token-map file. With model:=both the file is shared and its run_id is the launch run_id; each detector's run_id is {launch_run_id}_pillar or {launch_run_id}_voxel."
+    },
+    "clock": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "duration": {
+          "type": "string",
+          "const": "steady"
+        },
+        "duration_api": {
+          "type": "string"
+        },
+        "wall": {
+          "type": "string"
+        },
+        "wall_used_for": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "e2e": {
+          "type": "string"
+        },
+        "sensor_to_publish": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "tools": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subscribes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "topic_contract": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sample_hz": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Whichever of pynvml or nvidia-smi actually ran; null if neither ran."
+        },
+        "cpu_ram": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "started_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/frame"
+      }
+    },
+    "resource_samples": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/resource"
+      }
+    },
+    "summary": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/summary"
+        }
+      ]
+    }
+  },
+  "additionalProperties": true,
+  "definitions": {
+    "frame": {
+      "type": "object",
+      "required": [
+        "record_type",
+        "run_id",
+        "frame_index",
+        "warmup",
+        "t_receive_ns",
+        "t_preprocess_start_ns",
+        "t_preprocess_end_ns",
+        "t_inference_start_ns",
+        "t_inference_end_ns",
+        "t_postprocess_start_ns",
+        "t_postprocess_end_ns",
+        "t_publish_ns",
+        "e2e_ms",
+        "inference_ms"
+      ],
+      "properties": {
+        "record_type": {
+          "type": "string",
+          "const": "frame"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "frame_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input_seq": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Per-frame input sequence number. Gaps audit drops. The cumulative count is dropped_frames on the run/summary, not here."
+        },
+        "header_stamp_sec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "header_stamp_nsec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sample_token": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "warmup": {
+          "type": "boolean"
+        },
+        "t_receive_ns": {
+          "type": "integer",
+          "description": "Detector receive time of the cloud (time.monotonic_ns()), node-internal, start of e2e_ms. Not the sidecar's receive time of the metrics message."
+        },
+        "t_preprocess_start_ns": {
+          "type": "integer"
+        },
+        "t_preprocess_end_ns": {
+          "type": "integer"
+        },
+        "t_inference_start_ns": {
+          "type": "integer"
+        },
+        "t_inference_end_ns": {
+          "type": "integer"
+        },
+        "t_postprocess_start_ns": {
+          "type": "integer"
+        },
+        "t_postprocess_end_ns": {
+          "type": "integer"
+        },
+        "t_publish_ns": {
+          "type": "integer"
+        },
+        "e2e_ms": {
+          "type": "number"
+        },
+        "preprocess_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "inference_ms": {
+          "type": "number"
+        },
+        "postprocess_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sensor_to_publish_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "n_points": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_detections": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "resource": {
+      "type": "object",
+      "required": [
+        "record_type",
+        "run_id",
+        "t_wall",
+        "t_mono_ns",
+        "cpu_process_percent",
+        "cpu_system_percent",
+        "gpu_util_percent",
+        "gpu_mem_mib",
+        "host_ram_process_mib",
+        "host_ram_system_used_mib",
+        "tool"
+      ],
+      "properties": {
+        "record_type": {
+          "type": "string",
+          "const": "resource"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "t_wall": {
+          "type": "string"
+        },
+        "t_mono_ns": {
+          "type": "integer"
+        },
+        "cpu_process_percent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_system_percent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_util_percent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_mem_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_process_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_system_used_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tool": {
+          "type": "string",
+          "description": "e.g. 'pynvml,psutil'. The string 'none' is allowed when neither psutil nor pynvml/nvidia-smi is available; then every resource metric in the sample must be null."
+        },
+        "gpu_index": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gpu_temp_c": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_clock_mhz": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "n_frames_total": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_frames_warmup": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "n_frames": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "dropped_frames": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Cumulative input-queue drops, copied from the run record. Not per frame."
+        },
+        "e2e_mean_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "e2e_p50_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "e2e_p95_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "inference_mean_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "inference_p50_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "inference_p95_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sensor_to_publish_mean_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sensor_to_publish_p50_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sensor_to_publish_p95_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_process_percent_mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cpu_system_percent_mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_util_percent_mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_mem_baseline_mib": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_mem_mib_peak": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gpu_mem_mib_peak_minus_baseline": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_process_mib_peak": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "host_ram_system_used_mib_peak": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "token_map": {
+      "type": "object",
+      "required": [
+        "record_type",
+        "run_id",
+        "header_stamp_sec",
+        "header_stamp_nsec",
+        "sample_token"
+      ],
+      "properties": {
+        "record_type": {
+          "type": "string",
+          "const": "token_map"
+        },
+        "run_id": {
+          "type": "string",
+          "description": "Launch run_id. Must equal the frame run_id or be a prefix of it at an '_' boundary (shared file when model:=both)."
+        },
+        "header_stamp_sec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "header_stamp_nsec": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sample_token": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
