@@ -1,0 +1,152 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+
+% Draft-only markers. Replace each \todo{...} before the camera-ready PDF.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+% Include a vector PDF from figures/ if it exists; otherwise a labeled box
+% so this draft still builds.
+\newcommand{\placeholderfig}[2]{%
+  \IfFileExists{figures/#1}{%
+    \includegraphics[width=\linewidth]{figures/#1}%
+  }{%
+    \fbox{\parbox{0.92\linewidth}{\centering\vspace{1.6cm}
+    Placeholder for vector PDF:\\[0.3em]
+    \texttt{figures/#1}\\[0.4em]
+    {\small #2}\vspace{1.6cm}}}%
+  }%
+}
+
+\hyphenation{Center-Point nu-Scenes Open-PC-Det Auto-ware}
+
+\begin{document}
+
+\title{Real-Time 3D Object Detection for Autonomous Driving\\Using CenterPoint and ROS~2}
+
+\author{
+\IEEEauthorblockN{Quoc Dung Lam}
+\IEEEauthorblockA{Department of Computer Engineering\\
+San Jos\'{e} State University, San Jos\'{e}, CA, USA\\
+Course: CMPE-249 Intelligent Autonomous Systems (FA26)}
+}
+
+\maketitle
+
+\begin{abstract}
+Reliable autonomous driving depends on detecting nearby road users in three-dimensional space with both enough accuracy and enough speed for downstream tracking, prediction, and planning. This paper describes an Option~1 apply-and-evaluate project: a pretrained CenterPoint detector is integrated into a ROS~2 Humble perception pipeline and is assessed on nuScenes LiDAR, without training a new model. A nuScenes point cloud is published as a ROS~2 topic, a CenterPoint inference node emits 3D boxes (class, score, pose, size, yaw, and velocity), and the result is visualized in RViz. The baseline is the official OpenPCDet CenterPoint-Pillar checkpoint. The planned comparison is CenterPoint-Voxel on the same stack, with same-node FP32 versus FP16 as a fallback if sparse-convolution dependencies cannot be built in time. We report official nuScenes detection metrics together with system-level latency and resource use under more than one compute setting. \todo{Replace this abstract with measured accuracy, latency, and resource results once the Evaluation workstream freezes the numbers. Do not invent values.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+3D object detection, CenterPoint, ROS~2, nuScenes, LiDAR, autonomous driving
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Reliable perception is a basic requirement for autonomous vehicles. A vehicle must detect surrounding objects such as cars, pedestrians, bicycles, buses, and trucks, and must estimate their locations and extents in three-dimensional space, before higher-level modules can safely perform prediction, path planning, and control.
+
+Camera-based 2D detectors provide useful appearance cues but do not directly yield accurate 3D position and size. LiDAR sensors measure range as a 3D point cloud and are therefore a natural input for spatial perception. Converting a large, sparse point cloud into useful detections in real time is both a modeling problem and a systems problem: a practical pipeline has to balance detection quality against inference latency and compute cost.
+
+This project investigates a pretrained CenterPoint model~\cite{yin2021center} as a real-time LiDAR perception component inside a ROS~2~\cite{macenski2022ros2} pipeline. The motivating use case is an autonomous vehicle that receives LiDAR measurements, identifies nearby road users and obstacles as 3D objects, and hands those objects to later modules such as tracking, trajectory prediction, and planning. The research question is: how effectively can a pretrained CenterPoint model provide accurate and timely 3D object detection when it is integrated into a ROS~2 autonomous-driving perception pipeline?
+
+We follow course Option~1: apply and evaluate a pretrained model, with no training. The planned system reads nuScenes~\cite{caesar2020nuscenes} LiDAR, publishes it as a ROS~2 \texttt{PointCloud2} topic, runs CenterPoint in an inference node, and publishes 3D detections for visualization in RViz and for offline evaluation. Evaluation covers both model-level nuScenes 3D detection metrics and system-level measurements: inference and end-to-end latency, CPU use, GPU use, and memory. The implementation uses the OpenPCDet toolbox~\cite{openpcdet2020}. The baseline is CenterPoint-Pillar; the primary comparison is CenterPoint-Voxel. If the sparse-convolution library required by the voxel path cannot be built on the target 8~GB GPU machine in time, the comparison falls back to the same Pillar node at FP32 versus automatic mixed-precision FP16. Stretch comparisons such as Autoware TensorRT~\cite{kato2018autoware,nvidia_tensorrt} or VoxelNeXt~\cite{chen2023voxelnext} are out of the critical path and will be attempted only after the baseline and the primary or fallback comparison already work.
+
+This paper is a draft. Architecture and method text below is based on the project proposal and the project plan. Experimental numbers, plots, and failure examples will be filled in by the Evaluation workstream; they are marked with \texttt{\textbackslash todo} placeholders and are not invented here.
+
+\section{Related Work}
+
+\subsection{LiDAR 3D object detection}
+Early end-to-end LiDAR detectors voxelize the point cloud and learn a volumetric representation. VoxelNet~\cite{zhou2018voxelnet} introduced voxel feature encoding followed by a 3D backbone and a region-proposal stage. SECOND~\cite{yan2018second} replaced dense 3D convolution with spatially sparse convolution, which is the family of operators implemented by the spconv library~\cite{spconv2022}. PointPillars~\cite{lang2019pointpillars} instead collapses the vertical dimension into pillars and runs a 2D convolutional backbone, which avoids a 3D sparse backbone and is typically easier to deploy.
+
+CenterPoint~\cite{yin2021center} represents objects by their bird's-eye-view centers rather than by a dense set of 3D anchors. A keypoint-style head locates object centers and regresses size, yaw, and velocity; a second stage can refine those estimates from point features on the object. The authors evaluated the method on nuScenes and Waymo. VoxelNeXt~\cite{chen2023voxelnext} is a later fully sparse detector that predicts 3D objects directly from voxels and is a candidate stretch comparison, not the baseline of this project.
+
+\subsection{Toolboxes, datasets, and runtime systems}
+OpenPCDet~\cite{openpcdet2020} is a widely used open-source toolbox that provides official CenterPoint configurations and pretrained nuScenes checkpoints for both pillar and voxel backbones. We use those checkpoints as published and do not retrain them. nuScenes~\cite{caesar2020nuscenes} is a large-scale multimodal driving dataset collected in Boston and Singapore, with a 360-degree sensor suite (one LiDAR, five radars, and six cameras) and official 3D detection metrics, including mean average precision (mAP) and the nuScenes detection score (NDS).
+
+ROS~2~\cite{macenski2022ros2} is the integration layer for this project: topics, nodes, launch files, and RViz visualization. Autoware~\cite{kato2018autoware} is a related open-source autonomous-driving stack that includes a TensorRT CenterPoint node; NVIDIA TensorRT~\cite{nvidia_tensorrt} is the underlying inference engine for that stretch path. DeepDataMiningLearning~\cite{liu2021deepdatamininglearning} is the course instructor's codebase, including a pure-PyTorch \texttt{ngperception} detection stack. We treat it as a reference and a possible later comparison, not as a drop-in replacement for the official CenterPoint checkpoints, because the documented CenterPoint-style results there come from training, which Option~1 forbids.
+
+\section{Method}
+
+\subsection{CenterPoint inference}
+We use official OpenPCDet pretrained CenterPoint checkpoints and run them in inference-only mode at batch size~1. The processing pipeline, following Yin \textit{et al.}~\cite{yin2021center}, is:
+
+\[
+\text{LiDAR points} \rightarrow \text{voxelization or pillars} \rightarrow \text{feature extraction} \rightarrow \text{BEV features} \rightarrow \text{center-based head} \rightarrow \text{3D boxes}.
+\]
+
+Each detection is a class label, a confidence score, a 3D center, a 3D size, a yaw angle, and a velocity. The Perception lead exposes a single Python API, \(\texttt{predict}(\textit{points}) \rightarrow \textit{boxes}, \textit{scores}, \textit{labels}, \textit{velocity}\), with a frozen convention: the LiDAR frame, nuScenes class names, and units in meters and radians.
+
+The baseline configuration is CenterPoint-PointPillar (\texttt{cbgs\_dyn\_pp\_centerpoint.yaml}). The primary comparison is CenterPoint-Voxel, preferring voxel size 0.075~m (\texttt{cbgs\_voxel0075\_res3d\_centerpoint.yaml}) and accepting 0.1~m if the 0.075~m weights or memory prove to be a problem. Voxel models require spconv~\cite{spconv2022}. The pillar model does not, and is therefore the safe baseline on an 8~GB GPU. If spconv cannot be built under WSL on the target machine, the comparison becomes the same pillar node at FP32 versus AMP FP16.
+
+\begin{figure}[!t]
+\centering
+\placeholderfig{architecture.pdf}{CenterPoint pipeline: LiDAR to 3D boxes. Owner: Docs / Perception workstreams.}
+\caption{CenterPoint inference architecture used in this project. The vector figure will be placed at \texttt{paper/figures/architecture.pdf}.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{ROS~2 pipeline}
+The runtime is ROS~2 Humble~\cite{macenski2022ros2} on Ubuntu 22.04 in WSL2. A publisher node (or \texttt{ros2 bag play}) reads nuScenes LiDAR and publishes \texttt{/lidar/points} as \texttt{sensor\_msgs/PointCloud2}. The \texttt{centerpoint\_node} subscribes to that topic, calls \texttt{predict()}, and publishes \texttt{/detections} as \texttt{vision\_msgs/Detection3DArray} (class, score, pose, size; velocity in a documented field or related topic if the message cannot hold it) and \texttt{/detections/markers} as \texttt{visualization\_msgs/MarkerArray} for RViz. A diagnostic topic, \texttt{/perception/metrics}, carries per-frame latency for the profiler. Node parameters select the model (\texttt{pillar} or \texttt{voxel}) and the precision (\texttt{fp32} or \texttt{fp16}). An optional logger records profiler output. The topic contract is to be frozen with the Perception and ROS~2 leads; until then, the table in the project README is the working draft.
+
+\begin{figure}[!t]
+\centering
+\placeholderfig{ros\_graph.pdf}{ROS~2 nodes and topics from the frozen contract. Owner: Docs / ROS~2 workstreams.}
+\caption{ROS~2 node and topic graph. The vector figure will be placed at \texttt{paper/figures/ros\_graph.pdf}.}
+\label{fig:rosgraph}
+\end{figure}
+
+\subsection{Dataset and compute}
+Development, ROS integration, the in-class demonstration, and video footage use nuScenes-mini (\texttt{v1.0-mini}). Headline paper metrics should use the official val split, or the largest labeled split that can be staged. Mini-only numbers, if reported, will be labeled as mini and will not be compared to the OpenPCDet zoo table as if they were val scores.
+
+The primary machine is an MSI GP65 Leopard with an NVIDIA RTX~2070 (8~GB) and 32~GB of host memory, running WSL2 Ubuntu 22.04. Training does not fit on this GPU and is out of scope. A second compute environment (course HPC, if access is confirmed) will be used for the same offline protocol when possible; otherwise same-machine variants such as FP32 versus FP16, or Windows PyTorch versus WSL, will be labeled as such.
+
+\section{Experiments and Ablations}
+
+\todo{This section is intentionally empty of measured numbers. The Evaluation workstream will fill official nuScenes DetectionEval results (mAP, NDS, true-positive errors) for each variant, reported separately on mini and on val or the largest honest split.}
+
+\todo{Add the system table: end-to-end and inference-only latency (mean, p50, p95), CPU percent, GPU utilization, GPU memory, and host RAM, by model, precision, and machine, under a fixed protocol at batch size 1.}
+
+\todo{Add in-scope ablations only: pillar versus voxel (or FP32 versus FP16, if that is the chosen comparison); score threshold; and, if the checkpoint expects it, one-sweep versus multi-sweep. No training runs.}
+
+\begin{figure}[!t]
+\centering
+\placeholderfig{accuracy\_vs\_latency.pdf}{Accuracy vs.\ latency for the variants actually run. Owner: Eval workstream. All values TBD.}
+\caption{Accuracy versus latency. Values are TBD from the Evaluation workstream. The vector figure will be placed at \texttt{paper/figures/accuracy\_vs\_latency.pdf}.}
+\label{fig:acc_lat}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\placeholderfig{system\_resources.pdf}{CPU, GPU, and memory by model and machine. Owner: Eval workstream. All values TBD.}
+\caption{System resource measurements. Values are TBD from the Evaluation workstream. The vector figure will be placed at \texttt{paper/figures/system\_resources.pdf}.}
+\label{fig:sysres}
+\end{figure}
+
+\section{Failure Analysis}
+
+\todo{Write a qualitative and, where measured, quantitative failure analysis. Planned axes, to be confirmed by the Evaluation workstream: distance, class (for example pedestrian or cyclist versus car), weather or night scenes in mini, missed detections, and false positives, with a few annotated frames.}
+
+\begin{figure}[!t]
+\centering
+\placeholderfig{failure\_collage.pdf}{Annotated failure frames. Owner: Eval workstream.}
+\caption{Failure collage. The vector figure will be placed at \texttt{paper/figures/failure\_collage.pdf}.}
+\label{fig:failures}
+\end{figure}
+
+\section{Conclusion}
+
+This project integrates a pretrained CenterPoint detector into a ROS~2 Humble pipeline and evaluates it as a LiDAR perception component for autonomous driving, without training a new model. The method, topic contract, and comparison plan are in place. \todo{Rewrite the conclusion with the main accuracy--latency finding, the outcome of the voxel versus FP16 decision, the second-machine result or its honest fallback, and a short statement of remaining limits (8~GB VRAM, split used, and any stretch work that was not attempted).}
+
+\section*{Acknowledgment}
+The author thanks Prof.\ Kaikai Liu and the CMPE-249 course staff. This is a student project draft and has not been submitted.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
