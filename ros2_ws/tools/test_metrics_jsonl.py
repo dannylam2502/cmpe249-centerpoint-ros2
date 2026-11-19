@@ -37,7 +37,12 @@ from metrics_logger.writer import (  # noqa: E402
 )
 from nuscenes_publisher.tokens import TokenLog, token_record, tokens_path  # noqa: E402
 
-EVAL_SCHEMAS = Path("/workspace/cmpe249/eval_work/experiments")
+_REPO_EXPERIMENTS = ROOT.parent / "experiments"
+EVAL_SCHEMAS = (
+    _REPO_EXPERIMENTS
+    if (_REPO_EXPERIMENTS / "schemas.py").is_file()
+    else Path("/workspace/cmpe249/eval_work/experiments")
+)
 
 
 def _run_meta(run_id: str, notes: str) -> dict:
@@ -406,7 +411,7 @@ def test_ricku_validator(bundled: dict, token_dir: Path):
     ).strip()
     # Schema v1 is frozen; the validator repo keeps moving (new eval features),
     # so report which validator commit was used instead of pinning one HEAD.
-    print(f"Ricku validator at eval_work {head[:7]}")
+    print(f"Ricku validator: {EVAL_SCHEMAS} at {head[:7]}")
 
     errors = validate_profiler_run(bundled, allow_empty=False)
     if errors:
