@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Weights and data (keep hashes in docs, not blobs)
+*.pth
+*.bin
+*.pcd
+*.pkl
+*.tar
+*.tar.gz
+*.zip
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Raw >5 MB prediction JSONs are committed gzipped (*.json.gz); SHA256 of the uncompressed files in results/LARGE_JSON_SHA256.txt.

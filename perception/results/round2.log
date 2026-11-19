@@ -1,0 +1,91 @@
+=== round2 start Thu Nov 12 03:04:54 PM PST 2026
+HEAD 7cce4d79d04dd918be755748c3186571b5db2901
+porcelain: []
+=== ext4 dataroot check vs D: (dry-run, no writes)
+samples/LIDAR_TOP: files=404 rsync_would_change=0
+sweeps/LIDAR_TOP: files=3531 rsync_would_change=0
+v1.0-mini: files=13 rsync_would_change=0
+2.6G	/home/quoc/data/nuscenes
+  "command": "scripts/bench_mini.py --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --model pillar --precision fp32 --warmup 10 --out /home/quoc/cmpe249/results/pillar_fp32_mini_streaming_ext4"
+}
+--- pillar_fp32_stream exit 0 Thu Nov 12 03:05:26 PM PST 2026
+wrote manifest /home/quoc/cmpe249/results/pillar_fp32_mini_A1/A1-mini_pillar_fp32_v1.0-mini_mini_val.manifest.json
+--- A1_dump exit 0 Thu Nov 12 03:05:53 PM PST 2026
+  "model": "pillar",
+  "n_frames": 10,
+  "torch": "2.4.1+cu121",
+  "dtypes_fp32": {
+    "vfe:pillar_features": "torch.float32",
+    "vfe:voxel_features": "torch.float32",
+    "map_to_bev_module:spatial_features": "torch.float32",
+    "backbone_2d:spatial_features_2d": "torch.float32",
+    "dense_head.shared_conv": "torch.float32",
+    "dense_head.heads_list[0].hm (raw conv)": "torch.float32"
+  },
+  "dtypes_fp16": {
+    "vfe:pillar_features": "torch.float16",
+    "vfe:voxel_features": "torch.float16",
+    "map_to_bev_module:spatial_features": "torch.float16",
+    "backbone_2d:spatial_features_2d": "torch.float16",
+    "dense_head.shared_conv": "torch.float16",
+    "dense_head.heads_list[0].hm (raw conv)": "torch.float16"
+  },
+  "unhooked_autocast": {
+    "ran": true,
+    "box_dtype_before_numpy": "see note",
+    "n_boxes": 199,
+    "vs_fp32_frame0": {
+      "n_ref_boxes": 44,
+      "matched": 44,
+      "unmatched_within_0.5m": 0,
+      "center_dist_m": {
+        "median": 0.0015054756659083068,
+        "p95": 0.004778181831352413,
+        "max": 0.00683664670214057
+      },
+      "abs_score_diff": {
+        "median": 0.0005889534950256348,
+        "p95": 0.0032265827059745796,
+        "max": 0.004562020301818848
+      },
+      "max_abs_dim_diff_m": {
+        "median": 0.0005104541778564453,
+        "p95": 0.0015635967254638676,
+        "max": 0.0022597312927246094
+      },
+      "abs_yaw_diff_rad": {
+        "median": 0.003271132707595825,
+        "p95": 0.016542065143585204,
+        "max": 0.054877519607543945
+      }
+    }
+  },
+  "hooked_fp16_vs_fp32_total": {
+    "n_ref_boxes": 594,
+    "matched": 594,
+    "unmatched_within_0.5m": 0
+  },
+  "box_count_fp32_vs_fp16": [
+    1772,
+    1777
+  ]
+}
+--- fp16_check exit 0 Thu Nov 12 03:06:09 PM PST 2026
+wrote manifest /home/quoc/cmpe249/results/pillar_fp16_mini/A4-mini_pillar_fp16_v1.0-mini_mini_val.manifest.json
+--- A4_dump exit 0 Thu Nov 12 03:07:49 PM PST 2026
+147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182  /home/quoc/cmpe249/checkpoints/cbgs_voxel0075_res3d_centerpoint.pth
+wrote manifest /home/quoc/cmpe249/results/voxel0075_fp32_mini/A2-mini_voxel0075_fp32_v1.0-mini_mini_val.manifest.json
+--- A2_dump exit 0 Thu Nov 12 03:10:06 PM PST 2026
+=== GPU RUNS DONE Thu Nov 12 03:10:06 PM PST 2026
+$ python scripts/eval_nuscenes.py --result /home/quoc/cmpe249/results/pillar_fp32_mini_A1/A1-mini_pillar_fp32_v1.0-mini_mini_val.json --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --out /home/quoc/cmpe249/results/pillar_fp32_mini_A1/eval_mini_val
+eval pillar_fp32_mini_A1 exit 0
+mAP: 0.4371
+NDS: 0.4993
+$ python scripts/eval_nuscenes.py --result /home/quoc/cmpe249/results/pillar_fp16_mini/A4-mini_pillar_fp16_v1.0-mini_mini_val.json --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --out /home/quoc/cmpe249/results/pillar_fp16_mini/eval_mini_val
+eval pillar_fp16_mini exit 0
+mAP: 0.4371
+NDS: 0.4993
+$ python scripts/eval_nuscenes.py --result /home/quoc/cmpe249/results/voxel0075_fp32_mini/A2-mini_voxel0075_fp32_v1.0-mini_mini_val.json --dataroot /home/quoc/data/nuscenes --version v1.0-mini --eval-set mini_val --out /home/quoc/cmpe249/results/voxel0075_fp32_mini/eval_mini_val
+eval voxel0075_fp32_mini exit 0
+mAP: 0.5378
+NDS: 0.5621

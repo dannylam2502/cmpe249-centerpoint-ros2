@@ -1,0 +1,40 @@
+{
+  "schema": "cmpe249-perception-dump-manifest/v1",
+  "timestamp_america_los_angeles": "2026-11-12 12:50:20 PST",
+  "format_check_only": true,
+  "fake": true,
+  "note": "FORMAT-ONLY sample. Token FAKE_TOKEN_FORMAT_CHECK_ONLY is not in any official nuScenes split. Boxes come from StubDetector with identity lidar-to-ego and ego-to-global poses. Official DetectionEval will reject this token; that is expected. Not a measured result. nuScenes-mini was not on disk and was not downloaded. No lidar sweeps were loaded; n_real_sweeps is 0. nsweeps records the configured MAX_SWEEPS (10), not a sweep actually applied.",
+  "matrix_cell_id": null,
+  "detector": "stub",
+  "model": "stub",
+  "precision": "fp32",
+  "config_path": null,
+  "checkpoint_path": null,
+  "checkpoint_sha256": null,
+  "openpcdet_commit": "233f849829b6ac19afb8af8837a0246890908755",
+  "inference_git_commit": "889fcddb0ed02021d44e4f0debe969cf187f0af1",
+  "dump_score_threshold": 0.05,
+  "head_score_threshold_override": null,
+  "nsweeps": 10,
+  "n_real_sweeps": {
+    "FAKE_TOKEN_FORMAT_CHECK_ONLY": 0
+  },
+  "attribute_rule": "openpcdet_speed_0.2",
+  "max_boxes_per_sample": 500,
+  "dataset_version": null,
+  "eval_set": null,
+  "split": null,
+  "machine": {
+    "hostname": "grok-bot-vm-532871163",
+    "gpu_name": null,
+    "driver": null,
+    "cuda": null,
+    "torch": "2.15.0+cpu"
+  },
+  "POINT_CLOUD_RANGE": null,
+  "voxel_or_pillar_size": null,
+  "poses": "identity",
+  "sample_tokens": [
+    "FAKE_TOKEN_FORMAT_CHECK_ONLY"
+  ]
+}

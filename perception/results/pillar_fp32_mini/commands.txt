@@ -1,0 +1,4 @@
+python scripts/bench_mini.py --dataroot /mnt/d/datasets/nuscenes --version v1.0-mini --eval-set mini_val --model pillar --precision fp32 --warmup 10 --out /home/quoc/cmpe249/results/pillar_fp32_mini
+python scripts/dump_submission.py --dataroot /mnt/d/datasets/nuscenes --version v1.0-mini --eval-set mini_val --detector pillar --precision fp32 --cell pillar_fp32 --output /home/quoc/cmpe249/results/pillar_fp32_mini/pillar_fp32_v1.0-mini_mini_val.json
+python scripts/eval_nuscenes.py --result /home/quoc/cmpe249/results/pillar_fp32_mini/pillar_fp32_v1.0-mini_mini_val.json --dataroot /mnt/d/datasets/nuscenes --version v1.0-mini --eval-set mini_val --out /home/quoc/cmpe249/results/pillar_fp32_mini/eval_mini_val
+python scripts/bench_mini.py --dataroot /mnt/d/datasets/nuscenes --version v1.0-mini --eval-set mini_val --model pillar --precision fp32 --warmup 10 --preload --out /home/quoc/cmpe249/results/pillar_fp32_mini

@@ -1,0 +1,27 @@
+{
+  "eval_set": "mini_val",
+  "dataset_version": "v1.0-mini",
+  "config": "detection_cvpr_2019",
+  "mAP": 0.4370646795505662,
+  "NDS": 0.4993474645211541,
+  "tp_errors": {
+    "trans_err": 0.44449464284778645,
+    "scale_err": 0.4570046592302573,
+    "orient_err": 0.5834187591408598,
+    "vel_err": 0.38462714959045297,
+    "attr_err": 0.32230354173193343
+  },
+  "mean_dist_aps": {
+    "car": 0.8840130417615732,
+    "truck": 0.6907361466827961,
+    "bus": 0.9684989806938185,
+    "trailer": 0.0,
+    "construction_vehicle": 0.0,
+    "pedestrian": 0.874474674310881,
+    "motorcycle": 0.54825832087465,
+    "bicycle": 0.2683787713173577,
+    "traffic_cone": 0.1362868598645847,
+    "barrier": 0.0
+  },
+  "label": "MINI_VAL (v1.0-mini) \u2014 not comparable to full val"
+}
