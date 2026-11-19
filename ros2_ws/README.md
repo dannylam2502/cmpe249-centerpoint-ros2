@@ -163,7 +163,7 @@ On the MSI, set `resource_scope:=wsl_vm`. CPU and host RAM figures describe the 
 
 Bag playback (`source:=bag`) sets `bag_playback` so `sensor_to_publish_ms` is JSON `null`. Node-internal `e2e_ms` is still logged.
 
-The detector ROS param stays `pillar|voxel`. The node calls `create_predictor('pillar' | 'voxel0075' | 'stub')` — never bare `'voxel'`. Run-metadata `model` must be `pillar` or `voxel0075` from `eval_model` (`voxel01` is not a runnable detector in this launch). For a voxel run, `eval_model:=voxel0075` is **required** for the logger; a missing or bare `voxel` eval_model makes `metrics_logger` refuse to start. `ros_model_param` records the ROS param. The sidecar also records `checkpoint_path`, SHA-256 of that file, `cfg_path`, `nsweeps`, and `used_stub`.
+The detector ROS param stays `pillar|voxel`. The node calls `create_predictor('pillar' | 'voxel0075' | 'stub')` — never bare `'voxel'`. Run-metadata `model` must be `pillar` or `voxel0075` from `eval_model` (`voxel01` is not a runnable detector in this launch). For a voxel run, `eval_model:=voxel0075` is **required** for the logger; a missing or bare `voxel` eval_model makes `metrics_logger` refuse to start. `ros_model_param` records the ROS param. The sidecar also records `checkpoint_path`, SHA-256 of that file, `cfg_path`, `nsweeps`, the launched `fail_soft` / `allow_stub` / `allow_synthetic` / `force_stub` flags, and `used_stub`. `used_stub` starts from `force_stub` and is written back on close if any frame actually used the stub.
 
 The publisher stacks 10 sweeps by default (`x,y,z,intensity,time_lag` in the current LIDAR_TOP frame, ring dropped). Use `nsweeps:=1` only as a debug single-sweep publish.
 
@@ -193,7 +193,10 @@ The wrapper (run only when the 2070 is free; Cap's offline ~74 ms/frame is *thei
 
 ```bash
 bash /home/quoc/cmpe249/ros2_ws/tools/run_pillar_fp32.sh
+bash /home/quoc/cmpe249/ros2_ws/tools/run_voxel0075_fp32.sh
 ```
+
+Both scripts pass `fail_soft:=false` and `allow_synthetic:=false`, and default the checkpoint to the `/mnt/d/cmpe249/checkpoints/` path used by the official Nov 17 MSI logged runs (`cbgs_dyn_pp_centerpoint.pth` and `cbgs_voxel0075_res3d_centerpoint.pth`). Launch defaults are unchanged.
 
 Equivalent `ros2 launch` (after `source /opt/ros/humble/setup.bash` and `source install/setup.bash`, with no `third_party/perception` on `PYTHONPATH`):
 
@@ -226,7 +229,7 @@ ros2 launch cmpe249_bringup centerpoint.launch.py \
   output_dir:=/home/quoc/cmpe249/ros2_ws/logs
 ```
 
-For the voxel 0.075 model use `model:=voxel`, `eval_model:=voxel0075`, `ckpt_voxel0075:=...`, and `cfg_voxel0075:=...`.
+For the voxel 0.075 model, prefer `tools/run_voxel0075_fp32.sh`, or launch with `model:=voxel`, `eval_model:=voxel0075`, `ckpt_voxel0075:=...`, and `cfg_voxel0075:=...`.
 
 ## Windows screenshot of RViz
 

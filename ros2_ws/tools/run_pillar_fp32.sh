@@ -8,10 +8,13 @@ set -euo pipefail
 
 WS="${ROS2_WS:-$HOME/cmpe249/ros2_ws}"
 PCDET_PY="${PCDET_PY:-$HOME/.venvs/pcdet/bin/python}"
-CKPT="${CKPT:-$HOME/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth}"
+# Official Nov 17 MSI logged runs used this /mnt/d path (launch_cmd + run
+# record). SHA-256 verified 2026-11-12 (America/Los_Angeles). The prelim run
+# used $HOME/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth, same bytes.
+CKPT="${CKPT:-/mnt/d/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth}"
 CFG="${CFG:-$HOME/cmpe249/perception/perception/configs/cbgs_dyn_pp_centerpoint.yaml}"
 DATA="${DATA:-$HOME/data/nuscenes}"
-# SHA-256 of the pillar weights on /mnt/d/cmpe249/checkpoints, verified 2026-11-12.
+# SHA-256 of /mnt/d/cmpe249/checkpoints/cbgs_dyn_pp_centerpoint.pth
 SHA="${SHA:-955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a}"
 OUT="${OUT:-$WS/logs}"
 RUN_ID="${RUN_ID:-msi_pillar_fp32_prelim}"

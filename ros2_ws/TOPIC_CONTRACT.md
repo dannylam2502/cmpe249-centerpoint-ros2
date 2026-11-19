@@ -281,7 +281,7 @@ This draft does not report any measured latency. Numbers only come from a run on
 | `marker_line_width` | double | `0.08` | Meters, `LINE_LIST` only. |
 | `fail_soft` | bool | `true` | On inference exception, log and publish empty detections rather than crashing the node. |
 
-Launch forwards these as explicit arguments (no env magic). The sidecar records the resolved checkpoint path and its SHA-256, plus `used_stub` when stub boxes were published.
+Launch forwards these as explicit arguments (no env magic). The sidecar records the resolved checkpoint path and its SHA-256, plus the launched `fail_soft`, `allow_stub`, `allow_synthetic`, and `force_stub` flags. `used_stub` on the run record starts from `force_stub` and is updated on close if any frame's `PerceptionMetrics.used_stub` was true (for example an `allow_stub` fallback). A `fail_soft` load failure publishes empty detections, not stub boxes, so `used_stub` stays false; the recorded `fail_soft` flag is what distinguishes that from a real empty-frame run. Official logged-run scripts pass `fail_soft:=false` and `allow_synthetic:=false`.
 
 ### 7.2 `nuscenes_publisher`
 

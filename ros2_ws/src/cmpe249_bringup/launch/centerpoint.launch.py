@@ -80,6 +80,8 @@ def _launch_setup(context, *args, **kwargs):
     sha_override = checkpoint_sha256.perform(context).strip()
     force_stub_val = force_stub.perform(context).strip().lower() == "true"
     allow_stub_val = allow_stub.perform(context).strip().lower() == "true"
+    fail_soft_val = fail_soft.perform(context).strip().lower() == "true"
+    allow_synthetic_val = allow_synthetic.perform(context).strip().lower() == "true"
 
     rviz_config = PathJoinSubstitution(
         [FindPackageShare("cmpe249_bringup"), "rviz", "centerpoint.rviz"]
@@ -208,7 +210,14 @@ def _launch_setup(context, *args, **kwargs):
                 "checkpoint_sha256": sha,
                 "checkpoint_path": ckpt_path,
                 "cfg_path": cfg_path,
-                "used_stub": force_stub_val,  # allow_stub alone is not proof of stub boxes
+                # Initial value is force_stub only. The logger ORs in
+                # per-frame PerceptionMetrics.used_stub on close, so an
+                # allow_stub fallback is recorded on the bundled run.
+                "used_stub": force_stub_val,
+                "force_stub": force_stub_val,
+                "fail_soft": fail_soft_val,
+                "allow_stub": allow_stub_val,
+                "allow_synthetic": allow_synthetic_val,
                 "nsweeps": nsweeps,
                 "notes": notes,
                 "bag_playback": bag_playback,

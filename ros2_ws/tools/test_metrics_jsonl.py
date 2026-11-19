@@ -30,6 +30,7 @@ from metrics_logger.tokens import (  # noqa: E402
 from metrics_logger.writer import (  # noqa: E402
     CLOCK,
     SCHEMA_VERSION,
+    STUB_RUN_NOTE,
     JsonlRunWriter,
     frame_record,
     resource_record,
@@ -471,6 +472,101 @@ def test_ricku_validator(bundled: dict, token_dir: Path):
         raise AssertionError("tool=none with a non-null metric must fail the current feat/eval validator")
 
 
+
+def test_close_writes_back_used_stub(tmp: Path):
+    """Launch-time used_stub=false must be updated if a later frame used the stub."""
+    run_id = "synthetic_used_stub_close"
+    path = tmp / f"{run_id}.jsonl"
+    meta = _run_meta(run_id, "SYNTHETIC test inputs, not a measured run.")
+    meta["used_stub"] = False
+    meta["fail_soft"] = True
+    meta["allow_stub"] = True
+    meta["allow_synthetic"] = True
+    meta["force_stub"] = False
+    writer = JsonlRunWriter(path, meta)
+
+    t0 = 2_000_000_000
+    writer.write_frame(
+        frame_record(
+            run_id=run_id,
+            frame_index=0,
+            warmup=False,
+            t_receive_ns=t0,
+            t_preprocess_start_ns=t0 + 1000,
+            t_preprocess_end_ns=t0 + 2000,
+            t_inference_start_ns=t0 + 2000,
+            t_inference_end_ns=t0 + 3000,
+            t_postprocess_start_ns=t0 + 3000,
+            t_postprocess_end_ns=t0 + 4000,
+            t_publish_ns=t0 + 4000,
+            e2e_ms=ms_from_ns_span(t0, t0 + 4000),
+            preprocess_ms=ms_from_ns_span(t0 + 1000, t0 + 2000),
+            inference_ms=ms_from_ns_span(t0 + 2000, t0 + 3000),
+            postprocess_ms=ms_from_ns_span(t0 + 3000, t0 + 4000),
+            n_points=4,
+            n_detections=1,
+            used_stub=True,
+        )
+    )
+    writer.close(finished_at="2026-11-18T20:00:00.000Z", dropped_frames=0)
+
+    first = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+    if first.get("used_stub") is not False:
+        raise AssertionError("JSONL run line keeps the launch-time used_stub, like dropped_frames")
+    last = json.loads(path.read_text(encoding="utf-8").splitlines()[-1])
+    if last["record_type"] != "summary" or last.get("used_stub") is not True:
+        raise AssertionError(f"summary must record used_stub=true, got {last}")
+    bundled = json.loads((tmp / f"{run_id}.json").read_text(encoding="utf-8"))
+    if bundled.get("used_stub") is not True:
+        raise AssertionError("bundled run record must write back per-frame used_stub")
+    if STUB_RUN_NOTE not in (bundled.get("notes") or ""):
+        raise AssertionError("bundled notes must mark the run synthetic once stub frames appear")
+    if bundled.get("fail_soft") is not True or bundled.get("allow_stub") is not True:
+        raise AssertionError("launch flags must stay on the run record")
+
+    # A fail_soft empty run (no stub frames) must keep used_stub=false, with
+    # fail_soft recorded so it is not mistaken for a quiet real-model run.
+    run_id2 = "synthetic_fail_soft_empty"
+    path2 = tmp / f"{run_id2}.jsonl"
+    meta2 = _run_meta(run_id2, "SYNTHETIC test inputs, not a measured run.")
+    meta2["used_stub"] = False
+    meta2["fail_soft"] = True
+    meta2["allow_stub"] = False
+    meta2["allow_synthetic"] = True
+    meta2["force_stub"] = False
+    writer2 = JsonlRunWriter(path2, meta2)
+    writer2.write_frame(
+        frame_record(
+            run_id=run_id2,
+            frame_index=0,
+            warmup=False,
+            t_receive_ns=t0,
+            t_preprocess_start_ns=t0 + 1000,
+            t_preprocess_end_ns=t0 + 2000,
+            t_inference_start_ns=t0 + 2000,
+            t_inference_end_ns=t0 + 3000,
+            t_postprocess_start_ns=t0 + 3000,
+            t_postprocess_end_ns=t0 + 4000,
+            t_publish_ns=t0 + 4000,
+            e2e_ms=ms_from_ns_span(t0, t0 + 4000),
+            preprocess_ms=ms_from_ns_span(t0 + 1000, t0 + 2000),
+            inference_ms=ms_from_ns_span(t0 + 2000, t0 + 3000),
+            postprocess_ms=ms_from_ns_span(t0 + 3000, t0 + 4000),
+            n_points=4,
+            n_detections=0,
+            used_stub=False,
+        )
+    )
+    writer2.close(finished_at="2026-11-18T20:00:01.000Z", dropped_frames=0, used_stub=False)
+    bundled2 = json.loads((tmp / f"{run_id2}.json").read_text(encoding="utf-8"))
+    if bundled2.get("used_stub") is not False:
+        raise AssertionError("empty fail_soft frames are not stub boxes")
+    if bundled2.get("fail_soft") is not True:
+        raise AssertionError("fail_soft must be recorded so a failed load is auditable")
+    if STUB_RUN_NOTE in (bundled2.get("notes") or ""):
+        raise AssertionError("must not mark empty fail_soft frames as stub")
+
+
 def main() -> int:
     tmp = Path("/tmp/cmpe249_metrics_jsonl_tests")
     tmp.mkdir(parents=True, exist_ok=True)
@@ -479,6 +575,7 @@ def main() -> int:
     test_tool_none_forces_null()
     test_token_map_and_join(tmp)
     bundled = test_jsonl_writer_synthetic(tmp)
+    test_close_writes_back_used_stub(tmp)
     test_ricku_validator(bundled, tmp)
     print("All SYNTHETIC JSONL / token / timing checks passed.")
     return 0

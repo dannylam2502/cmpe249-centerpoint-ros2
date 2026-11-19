@@ -10,6 +10,25 @@ from typing import Any, Iterable, Mapping, TextIO
 
 SCHEMA_VERSION = "1.0"
 
+STUB_RUN_NOTE = (
+    "used_stub=true: boxes are synthetic (StubDetector / in-tree stub), not an eval result."
+)
+
+
+def finalize_used_stub(run_metadata: dict[str, Any], used_stub: bool) -> None:
+    """Write the final used_stub flag back onto run metadata.
+
+    used_stub is sticky-true: a late allow_stub fallback must not leave the
+    run record at the launch-time force_stub value (usually false).
+    """
+    if used_stub:
+        run_metadata["used_stub"] = True
+        notes = run_metadata.get("notes") or ""
+        if STUB_RUN_NOTE not in notes:
+            run_metadata["notes"] = f"{notes}; {STUB_RUN_NOTE}" if notes else STUB_RUN_NOTE
+    else:
+        run_metadata["used_stub"] = False
+
 CLOCK = {
     "duration": "steady",
     "duration_api": "time.monotonic_ns",
@@ -273,11 +292,22 @@ class JsonlRunWriter:
         finished_at: str | None,
         dropped_frames: int | None = None,
         write_summary: bool = True,
+        used_stub: bool | None = None,
     ) -> None:
         if dropped_frames is not None:
             self.run_metadata["dropped_frames"] = dropped_frames
         if finished_at is not None:
             self.run_metadata["finished_at"] = finished_at
+        # Launch only knows force_stub when the run record is first written.
+        # OR in per-frame used_stub (and an explicit close() flag) so an
+        # allow_stub fallback is visible on the bundled run and summary.
+        # The already-written JSONL run line is left as-is, same as
+        # dropped_frames / finished_at.
+        frames_used_stub = any(bool(f.get("used_stub")) for f in self.frames)
+        final_used_stub = bool(self.run_metadata.get("used_stub")) or frames_used_stub
+        if used_stub is not None:
+            final_used_stub = final_used_stub or bool(used_stub)
+        finalize_used_stub(self.run_metadata, final_used_stub)
         summary = None
         if write_summary:
             summary = summary_from_frames(
@@ -290,6 +320,7 @@ class JsonlRunWriter:
                 "record_type": "summary",
                 "run_id": self.run_metadata.get("run_id"),
                 **summary,
+                "used_stub": bool(self.run_metadata.get("used_stub")),
             }
             if finished_at is not None:
                 rec["finished_at"] = finished_at
