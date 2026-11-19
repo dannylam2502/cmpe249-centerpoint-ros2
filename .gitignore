@@ -1,0 +1,115 @@
+# =============================================================================
+# CMPE-249 CenterPoint + ROS 2 — gitignore
+# Checkpoints, dataset blobs, rosbags, and build products stay out of git.
+# Record download URLs and SHA256 hashes in the README instead.
+# =============================================================================
+
+# --- Model checkpoints and compiled engines ---
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.engine
+*.trt
+*.plan
+*.caffemodel
+*.weights
+
+# --- nuScenes data (mini, trainval, test, and extracted blobs) ---
+/data/
+/datasets/
+**/nuscenes/
+**/nuScenes/
+v1.0-mini/
+v1.0-trainval/
+v1.0-test/
+v1.0-mini.tar
+v1.0-trainval*.tgz
+v1.0-test*.tgz
+# Official nuScenes tarball / folder names (keep these untracked even if unpacked at repo root)
+/samples/
+/sweeps/
+/maps/
+/lidarseg/
+/panoptic/
+
+# --- ROS 2 bags and recordings ---
+*.bag
+*.bag.active
+*.db3
+*.mcap
+*.mcap.zstd
+rosbag*/
+bags/
+**/rosbags/
+
+# --- colcon / ROS 2 workspace build products ---
+build/
+install/
+log/
+COLCON_IGNORE
+.colcon/
+
+# --- LaTeX build files (keep paper/main.pdf out of this list so a built PDF can be added later if the team wants it) ---
+*.aux
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.synctex
+*.out
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.dvi
+*.ps
+*.idx
+*.ilg
+*.ind
+*.acn
+*.acr
+*.alg
+*.glg
+*.glo
+*.gls
+*.ist
+*.nlo
+*.nls
+*.fdb
+_minted-*/
+paper/*.log
+paper/*.aux
+*.latexmk
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Logs and core dumps (do not ignore paper sources) ---
+*.crash
+core
