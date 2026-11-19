@@ -20,6 +20,7 @@ from metrics_logger.writer import (
     CLOCK,
     JsonlRunWriter,
     SCHEMA_VERSION,
+    STUB_RUN_NOTE,
     frame_record,
     resource_record,
 )
@@ -63,6 +64,10 @@ class MetricsLogger(Node):
         self.declare_parameter("checkpoint_path", "")
         self.declare_parameter("cfg_path", "")
         self.declare_parameter("used_stub", False)
+        self.declare_parameter("force_stub", False)
+        self.declare_parameter("fail_soft", True)
+        self.declare_parameter("allow_stub", False)
+        self.declare_parameter("allow_synthetic", True)
         self.declare_parameter("nsweeps", 10)
         self.declare_parameter("bag_playback", False)
         self.declare_parameter("topic_in", "/lidar/points")
@@ -141,11 +146,14 @@ class MetricsLogger(Node):
                 ckpt = computed
         used_stub = self.get_parameter("used_stub").get_parameter_value().bool_value
         self._used_stub_seen = bool(used_stub)
+        force_stub = self.get_parameter("force_stub").get_parameter_value().bool_value
+        fail_soft = self.get_parameter("fail_soft").get_parameter_value().bool_value
+        allow_stub = self.get_parameter("allow_stub").get_parameter_value().bool_value
+        allow_synthetic = self.get_parameter("allow_synthetic").get_parameter_value().bool_value
         nsweeps_param = int(self.get_parameter("nsweeps").get_parameter_value().integer_value)
         notes = self.get_parameter("notes").get_parameter_value().string_value
         if used_stub:
-            stub_note = "used_stub=true: boxes are synthetic (StubDetector / in-tree stub), not an eval result."
-            notes = f"{notes}; {stub_note}" if notes else stub_note
+            notes = f"{notes}; {STUB_RUN_NOTE}" if notes else STUB_RUN_NOTE
 
         started = _utc_now()
         run_meta = {
@@ -164,11 +172,19 @@ class MetricsLogger(Node):
                 "point_cloud_range": None,
                 "launch_file": "cmpe249_bringup/launch/centerpoint.launch.py",
                 "node_name": "centerpoint_node",
+                "fail_soft": bool(fail_soft),
+                "allow_stub": bool(allow_stub),
+                "allow_synthetic": bool(allow_synthetic),
+                "force_stub": bool(force_stub),
             },
             "checkpoint_sha256": ckpt or None,
             "checkpoint_path": ckpt_path or None,
             "cfg_path": cfg_path or None,
             "used_stub": bool(used_stub),
+            "fail_soft": bool(fail_soft),
+            "allow_stub": bool(allow_stub),
+            "allow_synthetic": bool(allow_synthetic),
+            "force_stub": bool(force_stub),
             "ros_rate_hz": None if _is_nan(ros_rate) else float(ros_rate),
             "warmup_frames_excluded": self._warmup_frames,
             "batch_size": 1,
@@ -285,7 +301,13 @@ class MetricsLogger(Node):
         if self._closed:
             return
         self._closed = True
-        self._writer.close(finished_at=_utc_now(), dropped_frames=self._last_dropped)
+        # Write back per-frame used_stub so an allow_stub fallback is visible
+        # on the bundled run / summary, not only on individual frames.
+        self._writer.close(
+            finished_at=_utc_now(),
+            dropped_frames=self._last_dropped,
+            used_stub=self._used_stub_seen,
+        )
         self.get_logger().info(f"Closed metrics log {self._writer.path}")
 
     def destroy_node(self) -> None:
