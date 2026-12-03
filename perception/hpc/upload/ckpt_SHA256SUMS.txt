@@ -1,0 +1,4 @@
+# Recorded 2026-11-12 on the shared box. Do not invent hashes.
+# See perception/CHECKPOINTS.md for provenance (official vs community re-upload).
+955a3e38868b81f6ae74f09f84a774ef002d03484c6a8e1194b147069c0a6c2a  cbgs_dyn_pp_centerpoint.pth
+147486b6e078386ae884036757fc9469198e6c381a0e0013e9f3d0f72a1ca182  cbgs_voxel0075_res3d_centerpoint.pth
